@@ -1,0 +1,4343 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PUSKÁZÓ SZIMULÁTOR: ULTIMATE EDITION 2.1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050811;
+            --glass-bg: rgba(15, 23, 42, 0.9);
+            --glass-card: rgba(30, 41, 59, 0.78);
+            --glass-border: rgba(148, 163, 184, 0.24);
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-amber: #fbbf24;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-pink: #ec4899;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d1a 55%, var(--bg-deep) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+
+        button {
+            touch-action: manipulation;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 530px;
+            min-height: 720px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            padding: 10px;
+            position: relative;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 5px;
+        }
+
+        #game-container.shake {
+            animation: containerShake 0.28s ease-in-out;
+        }
+
+        /* Felső HUD */
+        #hud-top {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr) auto;
+            gap: 4px;
+            align-items: center;
+            background: rgba(5, 8, 17, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 6px 7px;
+            border-radius: 14px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.15;
+        }
+
+        .hud-label {
+            font-size: 8px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+        }
+
+        #hud-score { color: var(--accent-amber); }
+        #hud-warnings { color: var(--accent-rose); }
+        #hud-streak { color: var(--accent-cyan); }
+
+        .hud-btns {
+            display: flex;
+            gap: 3px;
+        }
+
+        .icon-btn {
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: var(--text-main);
+            padding: 6px 7px;
+            border-radius: 9px;
+            font-size: 12.5px;
+        }
+
+        /* Iskola, Hírnév, Tanár archetípus & Nehézség */
+        #school-subbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9.8px;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 4px 7px;
+            border-radius: 10px;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-wrap: wrap;
+        }
+
+        .mini-badge {
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 8.8px;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        /* Tanterem Canvas keret */
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.28);
+            background-color: #0f172a;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+            touch-action: manipulation;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        #teacher-banner {
+            position: absolute;
+            top: 7px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(5, 8, 17, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        #morse-signal-pill {
+            position: absolute;
+            top: 34px;
+            right: 8px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(244, 114, 182, 0.55);
+            color: #fbcfe8;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+            z-index: 3;
+            pointer-events: none;
+            display: none;
+        }
+
+        #event-toast {
+            position: absolute;
+            bottom: 7px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, rgba(147, 51, 234, 0.96), rgba(219, 39, 119, 0.96));
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+            z-index: 4;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+        }
+
+        .status-safe { color: #34d399; }
+        .status-warning { color: #fbbf24; animation: bannerShake 0.25s infinite; }
+        .status-danger { color: #fb7185; }
+        .status-phone { color: #38bdf8; }
+
+        /* Aktív tárgyak és képességek sáv */
+        #active-buffs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            min-height: 16px;
+        }
+
+        .buff-chip {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
+            font-size: 8.8px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        /* 5 mérőcsík: Dolgozat (4 szakasz), Gyanú, Alibi, Stressz, Fókusz */
+        .bars-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+        }
+
+        .bar-box {
+            background: rgba(5, 8, 17, 0.72);
+            padding: 4px 5px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            font-weight: 800;
+            margin-bottom: 3px;
+            color: #cbd5e1;
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 7px;
+            background-color: rgba(15, 23, 42, 0.95);
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #818cf8);
+            transition: width 0.06s linear;
+        }
+
+        #alert-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #10b981, #fbbf24, #f43f5e);
+            transition: width 0.08s linear;
+        }
+
+        #alibi-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #059669, #34d399);
+            transition: width 0.08s linear;
+        }
+
+        #stress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
+            transition: width 0.08s linear;
+        }
+
+        #stamina-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #10b981);
+            transition: width 0.08s linear;
+        }
+
+        /* Kérdés / Puska kártya */
+        #info-card {
+            background: rgba(248, 250, 252, 0.96);
+            color: #0f172a;
+            padding: 7px 10px;
+            border-radius: 12px;
+            border-left: 5px solid var(--accent-rose);
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
+            min-height: 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #info-card.cheating-mode {
+            background: #fefce8;
+            border-left-color: #f59e0b;
+        }
+
+        #info-card.cheating-mode.phone-mode {
+            background: rgba(15, 23, 42, 0.96);
+            color: #7dd3fc;
+            border-left-color: var(--accent-cyan);
+        }
+
+        #info-card.cheating-mode.phone-mode.dark-screen {
+            background: #030712;
+            color: #64748b;
+            border-left-color: #334155;
+        }
+
+        #info-card.pass-mode {
+            background: #eff6ff;
+            border-left-color: #2563eb;
+        }
+
+        #card-title {
+            font-size: 9.2px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: var(--accent-rose);
+            margin-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        #info-card.cheating-mode #card-title { color: #d97706; }
+        #info-card.cheating-mode.phone-mode #card-title { color: #38bdf8; }
+        #info-card.cheating-mode.phone-mode.dark-screen #card-title { color: #94a3b8; }
+        #info-card.pass-mode #card-title { color: #1d4ed8; }
+
+        #card-content {
+            font-size: 11.2px;
+            line-height: 1.28;
+            font-weight: 600;
+        }
+
+        /* 25%, 50%, 75% Szakasz-ellenőrzőpont & Hirtelen kérdés QTE sáv */
+        #qte-box {
+            display: none;
+            background: rgba(244, 63, 94, 0.22);
+            border: 1.5px solid var(--accent-rose);
+            border-radius: 11px;
+            padding: 7px;
+            text-align: center;
+        }
+
+        #qte-box.checkpoint-style {
+            background: rgba(14, 165, 233, 0.2);
+            border-color: var(--accent-cyan);
+        }
+
+        #qte-box.visible { display: block; }
+
+        #qte-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .qte-btn {
+            background: #1e293b;
+            border: 1px solid #38bdf8;
+            color: #fff;
+            padding: 6px 4px;
+            border-radius: 8px;
+            font-size: 10.2px;
+            font-weight: 700;
+        }
+
+        /* Telefon Sötét kijelző és Néma mód kapcsolók */
+        #phone-stealth-bar {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        #phone-stealth-bar.visible { display: grid; }
+
+        .stealth-toggle-btn {
+            background: rgba(30, 41, 59, 0.88);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 9px;
+            padding: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
+        .stealth-toggle-btn.active-dark {
+            background: #050811;
+            color: #7dd3fc;
+            border-color: var(--accent-cyan);
+        }
+
+        .stealth-toggle-btn.active-silent {
+            background: #064e3b;
+            color: #6ee7b7;
+            border-color: var(--accent-emerald);
+        }
+
+        /* Tanórai érintőgombok: Puskázás + Alibi Írás + Segédakciók */
+        #touch-controls {
+            display: grid;
+            grid-template-columns: 1.4fr 1.1fr 1fr;
+            gap: 5px;
+        }
+
+        #cheat-button {
+            grid-row: span 3;
+            width: 100%;
+            min-height: 112px;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: #ffffff;
+            border: none;
+            border-radius: 13px;
+            font-size: 12.5px;
+            font-weight: 800;
+            box-shadow: 0 5px 14px rgba(234, 88, 12, 0.38);
+            padding: 6px;
+            line-height: 1.2;
+            touch-action: none;
+        }
+
+        #cheat-button.phone-active-style {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            box-shadow: 0 5px 14px rgba(56, 189, 248, 0.35);
+        }
+
+        #cheat-button.active {
+            transform: scale(0.97);
+            filter: brightness(1.12);
+        }
+
+        #alibi-button {
+            grid-row: span 2;
+            width: 100%;
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #ffffff;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            border-radius: 11px;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px;
+            line-height: 1.18;
+            touch-action: none;
+        }
+
+        #alibi-button.active {
+            transform: scale(0.96);
+            filter: brightness(1.15);
+        }
+
+        .side-action-btn {
+            width: 100%;
+            min-height: 35px;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            font-size: 9.8px;
+            font-weight: 700;
+            padding: 3px 4px;
+            line-height: 1.15;
+        }
+
+        #distract-btn { background: linear-gradient(135deg, #9333ea, #6b21a8); }
+        #distract-btn.cooldown-warn { background: linear-gradient(135deg, #e11d48, #9f1239); }
+        #wc-btn { background: linear-gradient(135deg, #0d9488, #115e59); }
+        #calm-btn { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        #ally-note-btn { background: linear-gradient(135deg, #d97706, #b45309); }
+        #smoke-btn { background: linear-gradient(135deg, #475569, #1e293b); border: 1px solid #94a3b8; }
+
+        .side-action-btn:disabled {
+            background: rgba(51, 65, 85, 0.5) !important;
+            border: none !important;
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Puska továbbadása panel */
+        #pass-controls {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        #classmate-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            max-height: 145px;
+            overflow-y: auto;
+        }
+
+        .pass-mate-btn {
+            background: rgba(30, 58, 138, 0.78);
+            color: #ffffff;
+            border: 1px solid rgba(96, 165, 250, 0.5);
+            border-radius: 10px;
+            padding: 6px 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            text-align: center;
+        }
+
+        .mate-clue {
+            font-size: 8.8px;
+            font-weight: 400;
+            color: #dbeafe;
+            line-height: 1.15;
+        }
+
+        #hand-in-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: none;
+            border-radius: 11px;
+            padding: 11px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        /* Modális rétegek */
+        .modal-overlay {
+            display: none;
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 8, 17, 0.97);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 22px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            z-index: 30;
+            padding: 13px;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            pointer-events: auto;
+        }
+
+        .modal-overlay h2 {
+            margin: 2px 0 5px 0;
+            font-size: 17px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-overlay p {
+            margin: 0 0 8px 0;
+            font-size: 11.2px;
+            line-height: 1.35;
+            color: #cbd5e1;
+        }
+
+        .section-label {
+            width: 100%;
+            text-align: left;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--accent-amber);
+            margin-bottom: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            width: 100%;
+            margin-bottom: 9px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            width: 100%;
+            margin-bottom: 9px;
+        }
+
+        .choice-card {
+            background: var(--glass-card);
+            border: 1.5px solid rgba(148, 163, 184, 0.22);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 6px 5px;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .choice-card.selected {
+            background: rgba(56, 189, 248, 0.24);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+        }
+
+        .choice-card small {
+            display: block;
+            font-weight: 400;
+            font-size: 9px;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .excuse-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .excuse-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            color: #ffffff;
+            padding: 9px 11px;
+            border-radius: 11px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+            line-height: 1.3;
+        }
+
+        /* Szünet fülek (6 fül) */
+        .break-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .tab-btn {
+            background: rgba(30, 41, 59, 0.78);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 7px 4px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            color: #ffffff;
+            border-color: transparent;
+        }
+
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 2px;
+            margin-bottom: 9px;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 7px 8px;
+            text-align: left;
+            gap: 6px;
+        }
+
+        .shop-item-info strong {
+            font-size: 11px;
+            display: block;
+            color: #ffffff;
+        }
+
+        .shop-item-info span {
+            font-size: 9.5px;
+            color: #94a3b8;
+            display: block;
+            margin-top: 1px;
+        }
+
+        .buy-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 10.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .buy-btn:disabled {
+            background: rgba(71, 85, 105, 0.5);
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* WC minijáték Canvas */
+        #wc-canvas {
+            width: 100%;
+            border-radius: 12px;
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            margin: 6px 0;
+        }
+
+        #wc-crush-banner {
+            display: none;
+            width: 100%;
+            background: linear-gradient(90deg, rgba(219, 39, 119, 0.35), rgba(244, 63, 94, 0.35));
+            border: 1.5px solid #f472b6;
+            color: #fbcfe8;
+            border-radius: 10px;
+            padding: 6px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        #wc-copy-btn {
+            width: 100%;
+            min-height: 64px;
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            color: #ffffff;
+            border: none;
+            border-radius: 13px;
+            font-size: 14px;
+            font-weight: 800;
+            touch-action: none;
+            margin-top: 6px;
+        }
+
+        #wc-copy-btn.crush-boosted {
+            background: linear-gradient(135deg, #db2777, #9333ea);
+            box-shadow: 0 4px 16px rgba(236, 72, 153, 0.45);
+        }
+
+        /* Bizonyítvány & Mentés textarea */
+        #report-card-box {
+            width: 100%;
+            background: rgba(248, 250, 252, 0.96);
+            color: #0f172a;
+            border: 2px solid var(--accent-amber);
+            border-radius: 12px;
+            padding: 9px;
+            margin: 5px 0 9px 0;
+            text-align: left;
+        }
+
+        .grade-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3.5px 0;
+            border-bottom: 1px dashed #cbd5e1;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        textarea.save-code-box {
+            width: 100%;
+            height: 74px;
+            background: #0f172a;
+            color: #38bdf8;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 10.5px;
+            font-family: monospace;
+            resize: none;
+            user-select: text;
+            -webkit-user-select: text;
+            margin-bottom: 8px;
+        }
+
+        .primary-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: none;
+            padding: 12px 14px;
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.35);
+            margin-top: auto;
+        }
+
+        .secondary-btn {
+            width: 100%;
+            background: rgba(51, 65, 85, 0.88);
+            color: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 10px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 10px;
+            margin-bottom: 6px;
+        }
+
+        @keyframes bannerShake {
+            0% { transform: translate(-50%, 0); }
+            25% { transform: translate(calc(-50% - 3px), 0); }
+            50% { transform: translate(calc(-50% + 3px), 0); }
+            75% { transform: translate(calc(-50% - 3px), 0); }
+            100% { transform: translate(-50%, 0); }
+        }
+
+        @keyframes containerShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            50% { transform: translateX(4px); }
+            75% { transform: translateX(-3px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Felső HUD -->
+    <div id="hud-top">
+        <div class="hud-item">
+            <span class="hud-label">Idő</span>
+            <span>⏳<span id="timer">90</span>s</span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Pont</span>
+            <span id="hud-score">⭐<span id="score">0</span></span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Osztály</span>
+            <span>🎓<span id="grade-display">8.</span></span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Szorzó</span>
+            <span id="hud-streak">🔥<span id="streak-display">1.0x</span></span>
+        </div>
+        <div class="hud-item">
+            <span class="hud-label">Figyelm.</span>
+            <span id="hud-warnings">⚠️<span id="warnings-count">0</span>/5</span>
+        </div>
+        <div class="hud-btns">
+            <button id="open-save-modal-btn" class="icon-btn" type="button" title="Mentés / Betöltés">💾</button>
+            <button id="open-trophy-modal-btn" class="icon-btn" type="button" title="Trófeák & Statisztika">🏆</button>
+            <button id="sound-toggle" class="icon-btn" type="button">🔊</button>
+        </div>
+    </div>
+
+    <!-- Iskola, Hírnév, Tanár archetípus & Nehézség -->
+    <div id="school-subbar">
+        <span id="school-name-display">🏫 Általános Iskola • Szeptember</span>
+        <div class="badge-group">
+            <span id="rep-badge" class="mini-badge" style="background:#0284c7;">👻 Szellem</span>
+            <span id="pop-badge" class="mini-badge" style="background:#db2777;">💖 10%</span>
+            <span id="mood-badge" class="mini-badge" style="background:#6366f1;">👓 Szigorú</span>
+            <span id="diff-badge" class="mini-badge" style="background:#10b981;">Könnyű</span>
+        </div>
+    </div>
+
+    <!-- Tanterem Canvas (Interaktív pad kellékekkel + Látómező kúp + Léptek radar) -->
+    <div id="canvas-wrapper">
+        <div id="teacher-banner" class="status-safe">✍️ A táblára ír...</div>
+        <div id="morse-signal-pill">🖊️ *Katt-katt* Jelzés!</div>
+        <canvas id="classroom-canvas" width="480" height="330"></canvas>
+        <div id="event-toast">⚡ Esemény!</div>
+    </div>
+
+    <!-- Aktív tárgyak és napi hatások -->
+    <div id="active-buffs-bar"></div>
+
+    <!-- 5 mérőcsík: Dolgozat (4 szakasz), Gyanú, Alibi, Stressz, Fókusz -->
+    <div class="bars-grid-5">
+        <div class="bar-box">
+            <div class="bar-header">
+                <span>DOLG.</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="bar-bg"><div id="progress-bar"></div></div>
+        </div>
+        <div class="bar-box">
+            <div class="bar-header">
+                <span>GYANÚ</span>
+                <span id="suspicion-text">0%</span>
+            </div>
+            <div class="bar-bg"><div id="alert-bar"></div></div>
+        </div>
+        <div class="bar-box">
+            <div class="bar-header">
+                <span>ALIBI</span>
+                <span id="alibi-text">0%</span>
+            </div>
+            <div class="bar-bg"><div id="alibi-bar"></div></div>
+        </div>
+        <div class="bar-box">
+            <div class="bar-header">
+                <span>STRESSZ</span>
+                <span id="stress-text">0%</span>
+            </div>
+            <div class="bar-bg"><div id="stress-bar"></div></div>
+        </div>
+        <div class="bar-box">
+            <div class="bar-header">
+                <span>FÓKUSZ</span>
+                <span id="stamina-text">100%</span>
+            </div>
+            <div class="bar-bg"><div id="stamina-bar"></div></div>
+        </div>
+    </div>
+
+    <!-- 4 Szakaszos Kérdés / Puska kártya -->
+    <div id="info-card">
+        <div id="card-title">
+            <span id="card-title-left">📝 1/4. FELADAT • DOLGOZAT</span>
+            <span id="card-title-right" style="color:#64748b;">💧 Kulacs / ✏️ Radír a padon!</span>
+        </div>
+        <div id="card-content">Készülj fel a 4 szakaszos dolgozatra!</div>
+    </div>
+
+    <!-- 25%, 50%, 75% Szakasz-ellenőrzőpont & Hirtelen kérdés QTE sáv -->
+    <div id="qte-box">
+        <div style="font-size:10.5px; font-weight:800; color:#bae6fd;" id="qte-prompt">📌 SZAKASZ ELLENŐRZŐPONT! (<span id="qte-timer">5</span>s):</div>
+        <div id="qte-options"></div>
+    </div>
+
+    <!-- Telefon Sötét kijelző és Néma mód kapcsolók -->
+    <div id="phone-stealth-bar">
+        <button id="dark-screen-btn" class="stealth-toggle-btn" type="button">🌙 Sötét kijelző: KI</button>
+        <button id="silent-phone-btn" class="stealth-toggle-btn" type="button">🔕 Néma mód: KI</button>
+    </div>
+
+    <!-- 1. fázis: Puskázás, Alibi Írás és Segédakciók -->
+    <div id="touch-controls">
+        <button id="cheat-button" type="button">👆 TARTSD NYOMVA<br><small style="font-weight:400;">(Puska előhúzása)</small></button>
+        <button id="alibi-button" type="button">✍️ ALIBI ÍRÁS<br><small style="font-weight:400;">(Tartsd: Alibi építés)</small></button>
+        <button id="distract-btn" class="side-action-btn" type="button">✏️ Radír (1)</button>
+        <button id="wc-btn" class="side-action-btn" type="button" disabled>🚽 WC (Mobil)</button>
+        <button id="calm-btn" class="side-action-btn" type="button">😮‍💨 Nyugalom</button>
+        <button id="ally-note-btn" class="side-action-btn" type="button" disabled>💌 Súgó (0)</button>
+        <button id="smoke-btn" class="side-action-btn" type="button" disabled>💨 Bűzbomba (0)</button>
+    </div>
+
+    <!-- 2. fázis: Puska továbbadása -->
+    <div id="pass-controls">
+        <div id="classmate-buttons"></div>
+        <button id="hand-in-btn" type="button">✅ Dolgozat beadása</button>
+    </div>
+
+    <!-- 1. KEZDŐ ÉS ÓRA ELŐTTI BEÁLLÍTÓ MODAL -->
+    <div id="start-modal" class="modal-overlay active">
+        <h2 id="start-modal-title">🏫 PUSKÁZÓ SZIMULÁTOR: ULTIMATE EDITION 2.1</h2>
+        <p id="start-modal-desc">
+            8. osztálytól az érettségiig! 4 szakaszos dolgozatok, szerelmes lányok a mosdóban, Alibi-írás, látómező kúpok, 90 mp-es szünetek és 10 tantárgy.
+        </p>
+
+        <div id="daily-modifier-banner" style="width:100%; background:rgba(99,102,241,0.18); border:1px solid #818cf8; border-radius:10px; padding:6px 8px; margin-bottom:7px; font-size:10.5px; color:#e0e7ff; font-weight:700;">
+            🌤️ Napi hangulat: Tiszta reggel (Normál feltételek)
+        </div>
+
+        <div id="saved-game-banner" style="display:none; width:100%; background:rgba(16,185,129,0.16); border:1px solid #10b981; border-radius:11px; padding:7px; margin-bottom:8px;">
+            <div style="font-size:11px; font-weight:700; color:#6ee7b7; margin-bottom:4px;" id="saved-game-summary">💾 Mentett állás betöltve!</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button id="continue-save-btn" class="buy-btn" type="button" style="width:100%;">▶️ Mentés folytatása</button>
+                <button id="reset-save-btn" class="secondary-btn" type="button" style="margin:0; padding:5px; font-size:10.5px;">🗑️ Új játék</button>
+            </div>
+        </div>
+
+        <div class="section-label">1. VÁLASSZ TANTÁRGYAT (10 EGYEDI TANTEREM):</div>
+        <div id="subject-selector" class="grid-2">
+            <button class="choice-card selected" data-subj="tori" type="button">🏛️ Történelem<small>Térkép, évszámok</small></button>
+            <button class="choice-card" data-subj="matek" type="button">📐 Matematika<small>Geometria, képletek</small></button>
+            <button class="choice-card" data-subj="biosz" type="button">🧬 Biológia<small>Csontváz, sejtek</small></button>
+            <button class="choice-card" data-subj="info" type="button">💻 Informatika<small>Monitorok minden padon</small></button>
+            <button class="choice-card" data-subj="kemia" type="button">🧪 Kémia<small>Lombikok, reakciók</small></button>
+            <button class="choice-card" data-subj="fizika" type="button">⚡ Fizika<small>Mágnes, áramkörök</small></button>
+            <button class="choice-card" data-subj="technika" type="button">⚙️ Technika<small>Műhely, fogaskerekek</small></button>
+            <button class="choice-card" data-subj="irodalom" type="button">📚 Irodalom<small>Könyvespolc, költők</small></button>
+            <button class="choice-card" data-subj="foldrajz" type="button">🌍 Földrajz<small>Földgömb, domborzat</small></button>
+            <button class="choice-card" data-subj="angol" type="button">🇬🇧 Angol nyelv<small>Zászlók, szókincs</small></button>
+        </div>
+
+        <div class="section-label">2. ÜLÉSHELY KIVÁLASZTÁSA (FEDEZÉK &amp; LÁTÓMEZŐ):</div>
+        <div id="seat-selector" class="grid-3">
+            <button class="choice-card" data-seat="front" type="button">👀 Első sor<small>+25% pont | Gyors lebukás</small></button>
+            <button class="choice-card selected" data-seat="mid" type="button">⚖️ Középső sor<small>Kiegyensúlyozott</small></button>
+            <button class="choice-card" data-seat="back" type="button">🥷 Hátsó sor<small>Takarás + -25% gyanú</small></button>
+        </div>
+
+        <div class="section-label">3. NEHÉZSÉGI SZINT:</div>
+        <div id="diff-selector" class="grid-2">
+            <button class="choice-card selected" data-diff="easy" type="button">🟢 Könnyű<small>+200 pt | Átadás: +50 pt</small></button>
+            <button class="choice-card" data-diff="medium" type="button">🟡 Közepes<small>+325 pt | Átadás: +75 pt</small></button>
+            <button class="choice-card" data-diff="hard" type="button">🟠 Nehéz<small>+500 pt | Járőröző tanár!</small></button>
+            <button class="choice-card" data-diff="impossible" type="button">🔴 Lehetetlen<small>+800 pt | Gyors járőr &amp; csapda!</small></button>
+        </div>
+
+        <button id="start-lesson-btn" class="primary-btn" type="button">Tanóra Indítása</button>
+    </div>
+
+    <!-- 2. TANÁRI KIHALLGATÁS MODAL (65%+ gyanakvásnál, ha nincs 80%+ Alibi) -->
+    <div id="interrogation-modal" class="modal-overlay">
+        <h2>🤨 „Puskázol, fiatalember?!”</h2>
+        <p>A tanár megállt a padod mellett! Válassz gyorsan egy kifogást a 35-ből:</p>
+        <div id="excuse-buttons" class="excuse-list"></div>
+    </div>
+
+    <!-- 3. IGAZGATÓI IRODA MINIJÁTÉK MODAL (5/5 figyelmeztetésnél) -->
+    <div id="principal-modal" class="modal-overlay">
+        <h2>👔 Igazgatói Iroda (5/5 Figyelmeztetés)</h2>
+        <p id="principal-intro">Összegyűlt az 5 figyelmeztetésed! Ha helyesen válaszolsz, törli a figyelmeztetéseket, különben <strong>-100 pont</strong> és büntetés/kirúgás vár!</p>
+        <div style="background:rgba(30, 41, 59, 0.85); border:1px solid var(--accent-amber); border-radius:12px; padding:10px; width:100%; margin-bottom:8px;">
+            <div style="font-size:10px; color:var(--accent-amber); font-weight:800; margin-bottom:4px;" id="principal-step">1 / 2. KÉRDÉS</div>
+            <div style="font-size:12.5px; font-weight:700;" id="principal-question">„Mit kerestél a pad alatt?”</div>
+        </div>
+        <div id="principal-answers" class="excuse-list"></div>
+    </div>
+
+    <!-- 4. WC-RE KIMENŐS PUSKÁZÁS MINIJÁTÉK MODAL (SZERELMES LÁNYOK BENYITHATNAK SEGÍTENI!) -->
+    <div id="wc-modal" class="modal-overlay">
+        <h2>🚽 Iskolai Mosdó (Mobil Puska)</h2>
+        <p>Tartsd nyomva a gombot a másoláshoz! Ha lépteket látsz, engedd el – de ha egy <strong>szerelmes lány</strong> nyit be, bezárja az ajtót és segít neked! Idő: <strong id="wc-timer" style="color:var(--accent-amber);">20</strong> mp</p>
+        <div id="wc-crush-banner">💖 Szerelmes osztálytárs benyitott és bezárta az ajtót! (2x másolási sebesség + korai figyelmeztetés!)</div>
+        <canvas id="wc-canvas" width="440" height="165"></canvas>
+        <div class="grid-2" style="margin-bottom:6px;">
+            <button id="wc-sink-btn" class="stealth-toggle-btn" type="button">🚰 Csap megnyitása: KI</button>
+            <div class="bar-box" style="margin:0;">
+                <div class="bar-header"><span>KÉSZÜLTSÉG</span><span id="wc-progress-text">0%</span></div>
+                <div class="bar-bg"><div id="wc-progress-bar" style="height:100%; width:0%; background:linear-gradient(90deg, #10b981, #38bdf8);"></div></div>
+            </div>
+        </div>
+        <button id="wc-copy-btn" type="button">📱 TARTSD NYOMVA: Másolás a telefonról</button>
+        <button id="wc-return-btn" class="secondary-btn" style="margin-top:6px;" type="button">Visszaosonás a terembe</button>
+    </div>
+
+    <!-- 5. 90 MÁSODPERCES (1:30) SZÜNET MODAL -->
+    <div id="break-modal" class="modal-overlay">
+        <h2>🔔 Szünet! (<span id="break-timer">1:30 (90 mp)</span>)</h2>
+        <p style="margin-bottom:6px;">Pont: <strong style="color:var(--accent-amber);" id="break-score">0</strong> pt • Figyelm.: <strong style="color:var(--accent-rose);" id="break-warnings">0/5</strong> • 💖 Népszerűség: <strong style="color:#f472b6;" id="break-pop">10%</strong></p>
+
+        <div class="break-tabs">
+            <button id="tab-shop-btn" class="tab-btn active" type="button">🛒 Bolt</button>
+            <button id="tab-canteen-btn" class="tab-btn" type="button">🥐 Büfé</button>
+            <button id="tab-skills-btn" class="tab-btn" type="button">🧬 Képességek</button>
+            <button id="tab-bribe-btn" class="tab-btn" type="button">🤝 Osztály &amp; 💖</button>
+            <button id="tab-rep-btn" class="tab-btn" type="button">🎭 Hírnév</button>
+            <button id="tab-style-btn" class="tab-btn" type="button">🎨 Öltöző</button>
+        </div>
+
+        <div id="shop-panel" class="shop-list"></div>
+        <div id="canteen-panel" class="shop-list" style="display:none;"></div>
+        <div id="skills-panel" class="shop-list" style="display:none;"></div>
+        <div id="bribe-panel" class="shop-list" style="display:none;"></div>
+        <div id="rep-panel" class="shop-list" style="display:none;"></div>
+        <div id="style-panel" class="shop-list" style="display:none;"></div>
+
+        <button id="skip-break-btn" class="primary-btn" type="button">Következő tanóra indítása ➡️</button>
+    </div>
+
+    <!-- 6. JANUÁRI KÖZÉPISKOLAI FELVÉTELI MODAL -->
+    <div id="admission-modal" class="modal-overlay">
+        <h2>🎓 Januári Középiskolai Felvételi</h2>
+        <p id="admission-desc">Elérkezett a 8. osztály januárja! A tanulmányi átlagod (<strong id="admission-avg" style="color:var(--accent-amber);">4.00</strong>) alapján válassz középiskolát:</p>
+        <div id="highschool-list" class="excuse-list" style="margin-bottom:12px;"></div>
+    </div>
+
+    <!-- 7. TANÉV VÉGI BIZONYÍTVÁNY / ÉRETTSÉGI MODAL -->
+    <div id="report-modal" class="modal-overlay">
+        <h2 id="report-title">📜 Tanév Végi Bizonyítvány</h2>
+        <p id="report-subtitle">Június – A tanév lezárult!</p>
+        <div id="report-card-box"></div>
+        <button id="next-year-btn" class="primary-btn" type="button">Következő tanév indítása 🎒</button>
+    </div>
+
+    <!-- 8. MENTÉS / BETÖLTÉS / EXPORT MODAL -->
+    <div id="save-modal" class="modal-overlay">
+        <h2>💾 Mentés &amp; Álláskezelés</h2>
+        <p>A játék minden szünetben és óra végén <strong>automatikusan ment</strong>. Kézzel is menthetsz, vagy kimásolhatod a mentési kódodat:</p>
+        <button id="manual-save-btn" class="primary-btn" style="margin-bottom:8px;" type="button">💾 Kézi mentés most</button>
+        <div class="section-label">MENTÉSI KÓD (EXPORT / IMPORT):</div>
+        <textarea id="save-code-textarea" class="save-code-box" placeholder="Kattints az Exportálás gombra a kód megjelenítéséhez, vagy illessz be egy korábbi kódot..."></textarea>
+        <div class="grid-2">
+            <button id="export-save-btn" class="secondary-btn" type="button">📤 Kód exportálása</button>
+            <button id="import-save-btn" class="secondary-btn" type="button">📥 Kód betöltése</button>
+        </div>
+        <button id="close-save-modal-btn" class="secondary-btn" type="button">Bezárás</button>
+    </div>
+
+    <!-- 9. TRÓFEÁK ÉS STATISZTIKA MODAL -->
+    <div id="trophy-modal" class="modal-overlay">
+        <h2>🏆 Trófeák &amp; Életút Statisztika</h2>
+        <div id="career-stats-box" style="width:100%; background:rgba(30,41,59,0.75); border-radius:11px; padding:8px; margin-bottom:8px; font-size:11px; text-align:left; line-height:1.45;"></div>
+        <div id="trophy-list" class="shop-list"></div>
+        <button id="close-trophy-modal-btn" class="secondary-btn" type="button">Bezárás</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    const SAVE_KEY = "puskazo_ultimate_edition_v21";
+    const BREAK_DURATION_SECONDS = 90; // 1 perc 30 másodperc szünetidő
+
+    // =========================================================================
+    // 1. HANG ÉS REZGÉS RENDSZER
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) audioCtx = new AudioCtx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(function () {});
+            }
+        } catch (err) {}
+    }
+
+    function isPhoneSilentActive() {
+        return Boolean(inventory && inventory.hasPhone && phoneSilentMode);
+    }
+
+    function vibrateDevice(pattern) {
+        if (isPhoneSilentActive()) return;
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                navigator.vibrate(pattern);
+            }
+        } catch (err) {}
+    }
+
+    function playTone(freq, type, duration, vol = 0.08, bypassSilent = false) {
+        if (!soundEnabled || !audioCtx) return;
+        if (!bypassSilent && isPhoneSilentActive()) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (err) {}
+    }
+
+    function playScribbleSound() { playTone(inventory.hasPhone ? 520 : 320 + Math.random() * 220, 'triangle', 0.05, 0.03); }
+    function playMorseClickSound() {
+        playTone(760, 'sine', 0.035, 0.06);
+        setTimeout(() => playTone(880, 'sine', 0.035, 0.06), 75);
+    }
+    function playWarningSound() {
+        playTone(440, 'sawtooth', 0.14, 0.07);
+        setTimeout(() => playTone(580, 'sawtooth', 0.18, 0.07), 90);
+        vibrateDevice([60, 40, 60]);
+    }
+    function playHeartbeatSound() { playTone(90, 'sine', 0.11, 0.15); }
+    function playDistractSound() {
+        playTone(220, 'square', 0.08, 0.12);
+        setTimeout(() => playTone(160, 'square', 0.1, 0.1), 85);
+        vibrateDevice(50);
+    }
+    function playBuySound() {
+        [587.33, 783.99, 987.77].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.15, 0.11, true), i * 70));
+    }
+    function playWinSound() {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.2, 0.11, true), i * 90));
+        vibrateDevice([80, 50, 120]);
+    }
+    function playLoseSound() {
+        [300, 240, 190, 140].forEach((f, i) => setTimeout(() => playTone(f, 'sawtooth', 0.25, 0.14, true), i * 120));
+        vibrateDevice(350);
+    }
+
+    // =========================================================================
+    // 2. 10 TANTÁRGY, 5 TANÁR ARCHETÍPUS, 3 HÍRNÉV ÚT, 35 KIFOGÁS, 18 TRÓFEA
+    // =========================================================================
+    const subjectsData = {
+        tori: {
+            name: "Történelem", hairColor: "#5d4037", shirtColor: "#2563eb", speedMod: 0.78, strictness: 1.02, phoneChance: 0.18,
+            questions: [
+                { q: "1/4. Rész: Mikor volt a mohácsi csata és kik vezették a seregeket?", c: "1526. aug. 29. • II. Lajos (magyar) vs. Szulejmán (oszmán)", qteQ: "Mohácsi csata éve?", qteA: "1526", qteWrong: ["1848", "1456"] },
+                { q: "2/4. Rész: Melyik korszakhoz kötődik az Aranybulla (1222)?", c: "II. András király • Nemesi jogok & ellenállási záradék", qteQ: "Ki adta ki az Aranybullát?", qteA: "II. András", qteWrong: ["Mátyás", "Szent István"] },
+                { q: "3/4. Rész: Sorold fel az 1848-as 12 pont főbb követeléseit!", c: "Sajtószabadság • Felelős minisztérium • Közteherviselés", qteQ: "Mit követelt az 1. pont?", qteA: "Sajtószabadságot", qteWrong: ["Királyságot", "Adóemelést"] },
+                { q: "4/4. Rész: Mikor kötötték a kiegyezést és mi jellemezte?", c: "1867 • Osztrák-Magyar Monarchia • Kétközpontú állam", qteQ: "A kiegyezés éve?", qteA: "1867", qteWrong: ["1920", "1711"] }
+            ]
+        },
+        matek: {
+            name: "Matematika", hairColor: "#64748b", shirtColor: "#7c3aed", speedMod: 0.72, strictness: 1.25, phoneChance: 0.08,
+            questions: [
+                { q: "1/4. Rész: Mi a másodfokú egyenlet megoldóképlete?", c: "x1,2 = (-b ± √(b²-4ac)) / 2a", qteQ: "Mi a diszkrimináns?", qteA: "b² - 4ac", qteWrong: ["a² + b²", "2r·π"] },
+                { q: "2/4. Rész: Hogyan szól a Pitagorasz-tétel derékszögű háromszögben?", c: "a² + b² = c² (c = átfogó)", qteQ: "Mi a derékszögű háromszög leghosszabb oldala?", qteA: "Átfogó", qteWrong: ["Magasság", "Felezővonal"] },
+                { q: "3/4. Rész: Hogyan számoljuk ki a gömb térfogatát?", c: "V = (4 · r³ · π) / 3", qteQ: "Hányadik hatványon van r?", qteA: "r³ (köbön)", qteWrong: ["r²", "r⁴"] },
+                { q: "4/4. Rész: Mi a számtani sorozat n-edik tagjának képlete?", c: "an = a1 + (n - 1) · d", qteQ: "Mivel jelöljük a differenciát?", qteA: "d", qteWrong: ["q", "Sn"] }
+            ]
+        },
+        biosz: {
+            name: "Biológia", hairColor: "#c2410c", shirtColor: "#059669", speedMod: 0.74, strictness: 1.0, phoneChance: 0.16,
+            questions: [
+                { q: "1/4. Rész: Sorold fel a fotoszintézis két fő szakaszát!", c: "Fényszakasz (tilakoid) • Sötétszakasz (Calvin-ciklus)", qteQ: "Mi keletkezik melléktermékként?", qteA: "Oxigén (O₂)", qteWrong: ["Nitrogén", "Metán"] },
+                { q: "2/4. Rész: Hol zajlik a sejtlégzés terminális oxidációja?", c: "A mitokondrium belső membránján (kristák)", qteQ: "Mi a sejt erőműve?", qteA: "Mitokondrium", qteWrong: ["Riboszóma", "Golgi-készülék"] },
+                { q: "3/4. Rész: Mi a különbség a mitózis és a meiózis között?", c: "Mitózis: testi sejtek (2n→2n) • Meiózis: ivarsejtek (2n→n)", qteQ: "Melyik hoz létre ivarsejteket?", qteA: "Meiózis", qteWrong: ["Mitózis", "Ozmózis"] },
+                { q: "4/4. Rész: Milyen bázispárok kapcsolódnak a DNS-ben?", c: "Adenin – Timin (A–T) • Citozin – Guanin (C–G)", qteQ: "Mivel párosodik az Adenin a DNS-ben?", qteA: "Timin (T)", qteWrong: ["Uracil (U)", "Guanin (G)"] }
+            ]
+        },
+        info: {
+            name: "Informatika", hairColor: "#1e293b", shirtColor: "#0d9488", speedMod: 0.80, strictness: 0.96, phoneChance: 0.34,
+            questions: [
+                { q: "1/4. Rész: Mi a különbség a RAM és a ROM memória között?", c: "RAM: írható/olvasható, felejtő • ROM: csak olvasható", qteQ: "Melyik felejtő memória?", qteA: "RAM", qteWrong: ["ROM", "SSD"] },
+                { q: "2/4. Rész: Mi az SQL SELECT utasítás szerkezete?", c: "SELECT oszlop FROM tabla WHERE feltetel", qteQ: "Melyik záradék szűr?", qteA: "WHERE", qteWrong: ["INSERT", "DROP"] },
+                { q: "3/4. Rész: Milyen rétegekből áll az OSI / TCP-IP modell?", c: "Fizikai • Hálózati • Szállítási • Alkalmazási", qteQ: "Melyik protokoll címez IP-vel?", qteA: "IP", qteWrong: ["HTML", "CSS"] },
+                { q: "4/4. Rész: Mi a bináris 1010₂ értéke tízes számrendszerben?", c: "1010₂ = 8 + 0 + 2 + 0 = 10₁₀", qteQ: "Mennyi 111₂ tízes számrendszerben?", qteA: "7", qteWrong: ["8", "6"] }
+            ]
+        },
+        kemia: {
+            name: "Kémia", hairColor: "#b45309", shirtColor: "#db2777", speedMod: 0.74, strictness: 1.15, phoneChance: 0.14,
+            questions: [
+                { q: "1/4. Rész: Mi a sav-bázis közömbösítés általános egyenlete?", c: "Sav + Bázis → Só + Víz (HCl + NaOH → NaCl + H₂O)", qteQ: "Mi keletkezik a só mellett?", qteA: "Víz (H₂O)", qteWrong: ["Hidrogén", "Klórgáz"] },
+                { q: "2/4. Rész: Mi az Avogadro-szám értéke?", c: "NA ≈ 6 · 10²³ db/mol", qteQ: "Hány részecske 1 mól?", qteA: "6 · 10²³", qteWrong: ["3,14 · 10⁸", "9,81"] },
+                { q: "3/4. Rész: Milyen pH-tartomány jellemzi a savas oldatokat?", c: "pH < 7 (7 = semleges, > 7 = lúgos)", qteQ: "Milyen a pH = 2 oldat?", qteA: "Erősen savas", qteWrong: ["Lúgos", "Semleges"] },
+                { q: "4/4. Rész: Mi az oxidáció és a redukció lényege?", c: "Oxidáció: elektronleadás • Redukció: elektronfelvétel", qteQ: "Mit jelent az oxidáció?", qteA: "Elektronleadás", qteWrong: ["Protonfelvétel", "Fagyás"] }
+            ]
+        },
+        fizika: {
+            name: "Fizika", hairColor: "#334155", shirtColor: "#0284c7", speedMod: 0.72, strictness: 1.2, phoneChance: 0.12,
+            questions: [
+                { q: "1/4. Rész: Írd fel Newton II. törvényét!", c: "F = m · a • Erő [N] = Tömeg [kg] · Gyorsulás [m/s²]", qteQ: "Mi az erő mértékegysége?", qteA: "Newton [N]", qteWrong: ["Watt [W]", "Joule [J]"] },
+                { q: "2/4. Rész: Mi Ohm törvénye?", c: "R = U / I (U = I · R)", qteQ: "Mivel jelöljük az ellenállást?", qteA: "R [Ohm]", qteWrong: ["I [Amper]", "U [Volt]"] },
+                { q: "3/4. Rész: Hogyan számoljuk a mozgási energiát?", c: "Ek = (1 / 2) · m · v²", qteQ: "Melyik sebességfüggő energia?", qteA: "Mozgási energia", qteWrong: ["Hőkapacitás", "Nyomás"] },
+                { q: "4/4. Rész: Mi a fénysebesség vákuumban?", c: "c ≈ 3 · 10⁸ m/s", qteQ: "Mennyi a fénysebesség közelítő értéke?", qteA: "3 · 10⁸ m/s", qteWrong: ["340 m/s", "9,81 m/s²"] }
+            ]
+        },
+        technika: {
+            name: "Technika", hairColor: "#78350f", shirtColor: "#d97706", speedMod: 0.80, strictness: 0.92, phoneChance: 0.22,
+            questions: [
+                { q: "1/4. Rész: Milyen munkavédelmi szabály vonatkozik a fúrásra?", c: "Védőszemüveg • Munkadarab satuba fogása", qteQ: "Mibe fogjuk be a munkadarabot?", qteA: "Satuba", qteWrong: ["Kézbe", "Papírba"] },
+                { q: "2/4. Rész: Mi a lágy- és keményforrasztás határa?", c: "450 °C (alatta lágy, felette kemény)", qteQ: "Mi a hőmérsékleti határ?", qteA: "450 °C", qteWrong: ["100 °C", "1200 °C"] },
+                { q: "3/4. Rész: Mit jelent a fogaskerék-áttétel (i = z2 / z1)?", c: "Ha z2 > z1, lassít, de nő a forgatónyomaték", qteQ: "Mivel jelöljük a fogszámot?", qteA: "z", qteWrong: ["Ω", "λ"] },
+                { q: "4/4. Rész: Milyen vonallal jelöljük a látható élvonalat?", c: "Folytonos, vastag vonallal (műszaki rajz)", qteQ: "Milyen vonal a látható él?", qteA: "Folytonos vastag", qteWrong: ["Pontvonal", "Szaggatott vékony"] }
+            ]
+        },
+        irodalom: {
+            name: "Irodalom", hairColor: "#6d28d9", shirtColor: "#9333ea", speedMod: 0.78, strictness: 0.98, phoneChance: 0.2,
+            questions: [
+                { q: "1/4. Rész: Ki írta a Toldi trilógiát és mikor?", c: "Arany János • 1846–1879 (Toldi, Toldi szerelme, Toldi estéje)", qteQ: "Ki írta a Toldit?", qteA: "Arany János", qteWrong: ["Petőfi Sándor", "Jókai Mór"] },
+                { q: "2/4. Rész: Mi az epika és a líra közötti fő különbség?", c: "Epika: cselekményes elbeszélés • Líra: érzelmek, versforma", qteQ: "Melyik műnem cselekményes?", qteA: "Epika", qteWrong: ["Líra", "Szonett"] },
+                { q: "3/4. Rész: Ki a szerzője Az ember tragédiájának?", c: "Madách Imre (1861) • Ádám, Éva és Lucifer", qteQ: "Ki írta Az ember tragédiáját?", qteA: "Madách Imre", qteWrong: ["Vörösmarty Mihály", "Ady Endre"] },
+                { q: "4/4. Rész: Mi az alliteráció?", c: "Szókezdő hangok ismétlődése egymás közelében", qteQ: "Mi az alliteráció?", qteA: "Kezdőhang-ismétlés", qteWrong: ["Rímkényszer", "Párbeszéd"] }
+            ]
+        },
+        foldrajz: {
+            name: "Földrajz", hairColor: "#047857", shirtColor: "#059669", speedMod: 0.76, strictness: 1.02, phoneChance: 0.18,
+            questions: [
+                { q: "1/4. Rész: Melyek a Föld belső gömbhéjai kívülről befelé?", c: "Földkéreg → Földköpeny → Külső és Belső mag", qteQ: "Mi a legkülső szilárd réteg?", qteA: "Földkéreg", qteWrong: ["Belső mag", "Sztratoszféra"] },
+                { q: "2/4. Rész: Mi Magyarország legmagasabb pontja?", c: "Kékes (1014 m) a Mátrában", qteQ: "Milyen magas a Kékes?", qteA: "1014 m", qteWrong: ["2655 m", "8848 m"] },
+                { q: "3/4. Rész: Melyik éghajlati övezet jellemző Magyarországra?", c: "Mérsékelt övezet • Kontinentális, óceáni és mediterrán hatás", qteQ: "Melyik övezetben fekszik hazánk?", qteA: "Mérsékelt övezet", qteWrong: ["Trópusi övezet", "Sarkvidéki övezet"] },
+                { q: "4/4. Rész: Melyik folyó szeli ketté Budapestet?", c: "A Duna (Buda és Pest között)", qteQ: "Melyik folyó folyik át Budapesten?", qteA: "Duna", qteWrong: ["Tisza", "Dráva"] }
+            ]
+        },
+        angol: {
+            name: "Angol nyelv", hairColor: "#1d4ed8", shirtColor: "#dc2626", speedMod: 0.78, strictness: 1.05, phoneChance: 0.25,
+            questions: [
+                { q: "1/4. Rész: Hogyan képezzük a Present Perfect igeidőt?", c: "have / has + V3 (Past Participle)", qteQ: "Melyik segédige kell hozzá?", qteA: "have / has", qteWrong: ["did", "will be"] },
+                { q: "2/4. Rész: Mi a 'knowledge' szó jelentése?", c: "Tudás, ismeret (megszámlálhatatlan főnév)", qteQ: "Mit jelent: 'knowledge'?", qteA: "Tudás", qteWrong: ["Kés", "Lovag"] },
+                { q: "3/4. Rész: Mikor használunk 'since' és mikor 'for' szót?", c: "since + kezdőpont (2020) • for + időtartam (3 years)", qteQ: "Melyik áll időtartam előtt?", qteA: "for", qteWrong: ["since", "ago"] },
+                { q: "4/4. Rész: Mi a 'reliable' melléknév magyar megfelelője?", c: "Megbízható", qteQ: "Mit jelent: 'reliable'?", qteA: "Megbízható", qteWrong: ["Makacs", "Unalmas"] }
+            ]
+        }
+    };
+
+    const difficulties = {
+        easy: { label: "Könnyű", color: "#10b981", basePts: 200, passPts: 50, patrol: false, patrolSpeed: 0, suspMult: 0.85 },
+        medium: { label: "Közepes", color: "#f59e0b", basePts: 325, passPts: 75, patrol: false, patrolSpeed: 0, suspMult: 1.1 },
+        hard: { label: "Nehéz", color: "#ea580c", basePts: 500, passPts: 150, patrol: true, patrolSpeed: 0.085, suspMult: 1.35 },
+        impossible: { label: "Lehetetlen", color: "#e11d48", basePts: 800, passPts: 250, patrol: true, patrolSpeed: 0.145, suspMult: 1.75 }
+    };
+
+    const seatOptions = {
+        front: { label: "Első sor", scoreMult: 1.25, suspMult: 1.28, passBonus: 0.15, coneScale: 1.18 },
+        mid: { label: "Középső sor", scoreMult: 1.0, suspMult: 1.0, passBonus: 0.0, coneScale: 1.0 },
+        back: { label: "Hátsó sor", scoreMult: 0.92, suspMult: 0.75, passBonus: -0.1, coneScale: 0.84 }
+    };
+
+    const teacherArchetypes = [
+        { id: "strict", label: "👓 Szigorú Szemüveges", color: "#6366f1", suspMult: 1.12, warnBonus: -2, coneScale: 1.22, snapReverse: false },
+        { id: "absent", label: "🌀 Szórakozott Prof.", color: "#0ea5e9", suspMult: 0.82, warnBonus: 7, coneScale: 0.88, snapReverse: false },
+        { id: "runner", label: "☕ Kávéfüggő Rohangáló", color: "#f43f5e", suspMult: 1.18, warnBonus: -3, coneScale: 1.05, snapReverse: true },
+        { id: "phoneaddict", label: "📲 Telefonfüggő", color: "#10b981", suspMult: 0.90, warnBonus: 5, coneScale: 0.95, snapReverse: false },
+        { id: "eagle", label: "👂 Sasfülű", color: "#d97706", suspMult: 1.06, warnBonus: 0, coneScale: 1.02, snapReverse: false }
+    ];
+
+    const reputationPaths = {
+        ghost: { label: "👻 Szellem", desc: "-20% gyanakvás-növekedés és csendesebb puskázás." },
+        hero: { label: "🦸 Osztály Hőse", desc: "+30% puskaátadási pont és +15% népszerűség / szerelem esély." },
+        troublemaker: { label: "🔥 Hírhedt Bajkeverő", desc: "A stréberek félnek árulni (-35% árulási esély) és +10% Alibi sebesség." }
+    };
+
+    const dailyModifiers = [
+        { id: "clear", text: "🌤️ Napi hangulat: Tiszta reggel (Normál feltételek)", speedMult: 1.0, suspMult: 1.0, crushBonus: 0, weather: "none" },
+        { id: "rain", text: "🌧️ Napi hangulat: Esős délelőtt (-12% gyanakvás, nyugodt terem)", speedMult: 1.0, suspMult: 0.88, crushBonus: 0.05, weather: "rain" },
+        { id: "valentine", text: "💘 Napi hangulat: Középiskolai hangulat (+20% szerelem esély!)", speedMult: 1.03, suspMult: 0.96, crushBonus: 0.20, weather: "petals" },
+        { id: "snow", text: "❄️ Napi hangulat: Havas reggel (-10% stressz, lassabb tanár)", speedMult: 0.98, suspMult: 0.90, crushBonus: 0.05, weather: "snow" },
+        { id: "inspector", text: "📋 Napi hangulat: Ellenőrzési nap (+15% gyanakvás, +20% pont)", speedMult: 1.05, suspMult: 1.15, crushBonus: 0, weather: "none" }
+    ];
+
+    const thirtyFiveExcuses = [
+        { text: "„Csak leejtettem a kupakomat, azt kerestem a pad alatt!”", chance: 0.78 },
+        { text: "„Kikötődött a cipőfűzőm, lehajoltam bekötni.”", chance: 0.75 },
+        { text: "„A térdemre írtam a képletet még tegnap, csak le akartam törölni!”", chance: 0.25 },
+        { text: "„Viszketett a bokám, megvakartam!”", chance: 0.70 },
+        { text: "„Pótlapot vettem elő a táskámból, mert elfogyott a hely!”", chance: 0.74 },
+        { text: "„Csak a zsebkendőmet kerestem, allergiás vagyok!”", chance: 0.76 },
+        { text: "„Igen, puskázok, de legalább őszinte voltam!”", chance: 0.10 },
+        { text: "„A padtársam lába hozzáért az enyémhez, lenéztem mi az.”", chance: 0.65 },
+        { text: "„Nagyon fáj a hasam, azért görnyedtem előre!”", chance: 0.72 },
+        { text: "„Csak megnéztem, mennyi az idő, nem akartam zavarni!”", chance: 0.45 },
+        { text: "„Az előző óráról maradt itt ez a cetli, nem is az enyém!”", chance: 0.40 },
+        { text: "„Begörcsölt a vádlim, ki kellett nyújtanom!”", chance: 0.73 },
+        { text: "„A számológépemet kerestem a pad alatti rekeszben!”", chance: 0.68 },
+        { text: "„Imádkoztam a pad alatt, hogy eszembe jusson a válasz!”", chance: 0.55 },
+        { text: "„Leesett a radírom, és begurult a pad lába alá!”", chance: 0.77 },
+        { text: "„A huzat fújta le a papíromat, utánakaptam!”", chance: 0.66 },
+        { text: "„Csak a tollamat ráztam meg, mert kifogyott a tinta!”", chance: 0.75 },
+        { text: "„Milyen puskát? Ez csak egy bevásárlólista anyukámtól!”", chance: 0.35 },
+        { text: "„Szédülök egy kicsit, lehajtottam a fejem pár másodpercre.”", chance: 0.71 },
+        { text: "„A pulóverem cipzárja beakadt a pad szélébe!”", chance: 0.69 },
+        { text: "„Csak ellenőriztem, hogy le van-e halkítva a táskámban a telefon!”", chance: 0.30 },
+        { text: "„Valaki ide dobta ezt a papírt, épp ki akartam dobni!”", chance: 0.42 },
+        { text: "„A szemüvegemet törölgettem a pólóm aljával!”", chance: 0.74 },
+        { text: "„Csak hangosan gondolkodtam, nem puskáztam!”", chance: 0.60 },
+        { text: "„A táskám pántjára léptem rá, azt szabadítottam ki!”", chance: 0.72 },
+        { text: "„Egy hangya mászott a pad szélén, azt figyeltem meg.”", chance: 0.67 },
+        { text: "„A vonalzóm csúszott le a pad pereméről, megfogtam.”", chance: 0.76 },
+        { text: "„Belement valami a szemembe, dörzsöltem.”", chance: 0.73 },
+        { text: "„Csak a füzetem sarkát simítottam ki, mert gyűrött volt.”", chance: 0.74 },
+        { text: "„A pulóverem ujját húztam feljebb, mert melegem volt.”", chance: 0.71 },
+        { text: "„A székem lába billeg, megnéztem miért.”", chance: 0.64 },
+        { text: "„Csak a piszkozatlapomat fordítottam meg.”", chance: 0.75 },
+        { text: "„Elzsibbadt a kezem a sok írástól, kirázogattam.”", chance: 0.77 },
+        { text: "„A kulacsom kupakját ellenőriztem, hogy ne folyjon ki.”", chance: 0.72 },
+        { text: "„Egy légy szállt a papíromra, elhessegettem.”", chance: 0.68 }
+    ];
+
+    const principalQuestions = [
+        {
+            q: "„A szaktanár szerint gyanúsan viselkedtél dolgozat közben. Mi a magyarázatod?”",
+            options: [
+                { text: "„Elnézést kérek, csak rosszul lettem és lehajtottam a fejem, nem puskáztam.”", ok: true },
+                { text: "„A tanár úr/nő pikkel rám, mindenki más is puskázott!”", ok: false },
+                { text: "„Csak a pad alatti művészi rajzokat csodáltam.”", ok: false }
+            ]
+        },
+        {
+            q: "„Miért találtak papírfecniket és radírdarabokat a padod környékén?”",
+            options: [
+                { text: "„Piszkozatlapot használtam a számoláshoz, és sokat radíroztam.”", ok: true },
+                { text: "„Célbadobó bajnokságot tartottunk óra közben.”", ok: false },
+                { text: "„Nem tudom, biztos a szellemek voltak.”", ok: false }
+            ]
+        },
+        {
+            q: "„Hogyan bizonyítod, hogy valóban tanultál erre a témazáróra?”",
+            options: [
+                { text: "„Tegnap este átvettem az egész anyagot, bármikor felelek belőle!”", ok: true },
+                { text: "„Nem tanultam, mert úgyis minden fent van a neten.”", ok: false },
+                { text: "„Majd jövő héten megtanulom, ha lesz rá időm.”", ok: false }
+            ]
+        }
+    ];
+
+    const highSchools = [
+        { id: "szak", name: "Kossuth Műszaki Szakiskola", minAvg: 1.0, strictMult: 0.85, desc: "Alacsony küszöb (1.0+ átlag), lazább légkör, 8 diák." },
+        { id: "atlag", name: "Petőfi Általános Gimnázium", minAvg: 3.2, strictMult: 1.0, desc: "Közepes küszöb (3.2+ átlag), több stréber és szerelmes lány." },
+        { id: "elit", name: "Eötvös Elit Tudományegyetemi Gimnázium", minAvg: 4.3, strictMult: 1.25, desc: "Magas küszöb (4.3+ átlag), szigorú tanárok és sok spicli!" }
+    ];
+
+    const schoolMonths = ["Szeptember", "Október", "November", "December", "Január", "Február", "Március", "Április", "Május", "Június"];
+
+    const trophiesCatalog = [
+        { id: "first_win", name: "Első ötös", desc: "Fejezz be sikeresen 1 dolgozatot!", bonus: 150, check: s => s.testsPassed >= 1 },
+        { id: "phone_hacker", name: "Digitális nindzsa", desc: "Vedd meg a Mobiltelefon puskát!", bonus: 300, check: () => inventory.hasPhone },
+        { id: "wc_escape", name: "Mosdó-szökevény", desc: "Fejezz be egy dolgozatot a WC-ben!", bonus: 250, check: s => s.wcEscapes >= 1 },
+        { id: "wc_crush_hero", name: "Titkos mosdó-randi", desc: "Egy szerelmes lány nyisson rád a WC-ben és segítsen!", bonus: 400, check: s => s.wcCrushHelps >= 1 },
+        { id: "crush_savior", name: "Szerelem pajzsa", desc: "Egy szerelmes lány mentsen meg a lebukástól!", bonus: 350, check: s => s.crushSaves >= 1 },
+        { id: "alibi_pro", name: "Mester-alibi", desc: "Kerüld el a kihallgatást 80%+ Alibivel 2 alkalommal!", bonus: 300, check: s => s.alibiDodges >= 2 },
+        { id: "smooth_talker", name: "Duma-király", desc: "Élj túl 3 tanári kihallgatást!", bonus: 250, check: s => s.excusesSurvived >= 3 },
+        { id: "bribe_master", name: "Osztálypénztáros", desc: "Fizess le 5 osztálytársat vagy strébert!", bonus: 300, check: s => s.bribesPaid >= 5 },
+        { id: "streak_3", name: "Tiszta sorozat", desc: "Érj el legalább 2.0x szorzót!", bonus: 250, check: s => s.maxStreak >= 2.0 },
+        { id: "highschooler", name: "Középiskolás", desc: "Lépj be a 9. osztályba!", bonus: 400, check: () => grade >= 9 },
+        { id: "principal_survivor", name: "Igazgatói túlélő", desc: "Élj túl egy igazgatói kihallgatást!", bonus: 350, check: s => s.principalSurvived >= 1 },
+        { id: "rich_student", name: "Pontmilliomos", desc: "Gyűjts össze 5000 pontot!", bonus: 500, check: () => score >= 5000 },
+        { id: "pass_master", name: "Csapatjátékos", desc: "Adj át sikeresen 5 puskát társadnak!", bonus: 250, check: s => s.cheatsPassed >= 5 },
+        { id: "custom_king", name: "Stílusikon", desc: "Szerezz meg egy egyedi pad- vagy ruha-kinézetet!", bonus: 200, check: () => unlockedSkins.length > 2 },
+        { id: "skill_master", name: "Képességmester", desc: "Érj el legalább 6 össz-képességszintet!", bonus: 350, check: () => Object.values(skills).reduce((a, b) => a + b, 0) >= 6 },
+        { id: "graduate", name: "Érettségizett", desc: "Teljesítsd a 12. osztályt!", bonus: 1000, check: s => s.graduations >= 1 }
+    ];
+
+    // =========================================================================
+    // 3. ÁLLAPOT, LELTÁR, KÉPESSÉGEK, STATISZTIKA ÉS MENTÉS
+    // =========================================================================
+    let score = 0;
+    let grade = 8;
+    let monthIndex = 0;
+    let currentSchool = { id: "alt", name: "Általános Iskola", strictMult: 1.0 };
+    let admittedHighSchool = null;
+    let warnings = 0;
+    let streak = 1.0;
+    let popularity = 10;
+    let reputationPath = "ghost";
+    let currentDailyModifier = dailyModifiers[0];
+    let canteenBuff = null;
+
+    let subjectGrades = {
+        tori: [4], matek: [4], biosz: [4], info: [4], kemia: [4], fizika: [4], technika: [4], irodalom: [4], foldrajz: [4], angol: [4]
+    };
+
+    let selectedSubjectKey = 'tori';
+    let selectedDiffKey = 'easy';
+    let selectedSeatKey = 'mid';
+
+    const inventory = {
+        erasers: 1,
+        hasPhone: false,
+        energyDrinks: 0,
+        whisperEarpiece: false,
+        teacherCoffee: 0,
+        forgedNote: 0,
+        smartWatch: false,
+        invisibleInk: false,
+        coughPass: false,
+        chewingGum: 0,
+        parentExcuse: 0,
+        bottleCheat: false,
+        eraserPack: 0,
+        darkFoil: false,
+        penScroll: false,
+        smokeBombs: 0,
+        luckyCharm: false,
+        perfume: false,
+        luxuryPen: false
+    };
+
+    const skills = {
+        eagleEye: 0,
+        quickHand: 0,
+        pokerFace: 0,
+        charm: 0,
+        ironNerves: 0
+    };
+
+    const stats = {
+        testsPassed: 0,
+        cheatsPassed: 0,
+        bribesPaid: 0,
+        excusesSurvived: 0,
+        crushSaves: 0,
+        wcCrushHelps: 0,
+        alibiDodges: 0,
+        wcEscapes: 0,
+        principalSurvived: 0,
+        maxStreak: 1.0,
+        graduations: 0
+    };
+
+    let unlockedTrophies = [];
+    let unlockedSkins = ["desk_wood", "hoodie_orange"];
+    let equippedDeskSkin = "desk_wood";
+    let equippedHoodie = "hoodie_orange";
+
+    let activeEnergyBuff = false;
+    let activeCoffeeBuff = false;
+    let phoneDarkScreen = false;
+    let phoneSilentMode = false;
+
+    let isPlaying = false;
+    let gamePhase = 'menu';
+    let isCheatHeld = false;
+    let isAlibiHeld = false;
+    let cheatPullAnim = 0;
+    let progress = 0;
+    let triggeredCheckpoints = new Set();
+    let suspicion = 0;
+    let alibi = 0;
+    let stress = 0;
+    let stamina = 100;
+    let timeLeft = 90;
+    let frameCount = 0;
+
+    let eraserCooldown = 0;
+    let eraserAnim = null;
+    let paperThrowAnim = null;
+    let particles = [];
+    let weatherParticles = [];
+    let allyFavors = 1;
+
+    let currentMood = teacherArchetypes[0];
+    let teacherState = 'back';
+    let stateTimer = 0;
+    let teacherX = 240;
+    let teacherY = 86;
+    let teacherTargetX = 240;
+    let teacherTargetY = 86;
+    let scanAngle = 0;
+    let interrogationCooldown = 0;
+
+    let activeRandomEvent = null;
+    let randomEventTimer = 0;
+    let qteActive = false;
+    let qteTimer = 5;
+    let qteInterval = null;
+
+    let classmates = [];
+    let currentQuestion = { q: "", c: "", qteQ: "", qteA: "", qteWrong: [] };
+
+    let gameLoopInterval = null;
+    let timerInterval = null;
+    let breakTimerInterval = null;
+    let wcTimerInterval = null;
+    let wcDoorInterval = null;
+
+    // =========================================================================
+    // 4. MENTÉS / BETÖLTÉS RENDSZER (LOCALSTORAGE + BASE64 EXPORT/IMPORT)
+    // =========================================================================
+    function buildSavePayload() {
+        return {
+            v: 2.1,
+            timestamp: Date.now(),
+            score,
+            grade,
+            monthIndex,
+            currentSchool,
+            admittedHighSchool,
+            warnings,
+            streak,
+            popularity,
+            reputationPath,
+            subjectGrades,
+            selectedSubjectKey,
+            selectedDiffKey,
+            selectedSeatKey,
+            inventory,
+            skills,
+            stats,
+            unlockedTrophies,
+            unlockedSkins,
+            equippedDeskSkin,
+            equippedHoodie
+        };
+    }
+
+    function applySavePayload(data) {
+        if (!data || typeof data !== 'object') return false;
+        score = Number(data.score) || 0;
+        grade = Math.min(12, Math.max(8, Number(data.grade) || 8));
+        monthIndex = Math.min(9, Math.max(0, Number(data.monthIndex) || 0));
+        if (data.currentSchool) currentSchool = data.currentSchool;
+        admittedHighSchool = data.admittedHighSchool || null;
+        warnings = Math.min(5, Math.max(0, Number(data.warnings) || 0));
+        streak = Math.max(1.0, Number(data.streak) || 1.0);
+        popularity = Math.min(100, Math.max(0, Number(data.popularity) || 10));
+        if (data.reputationPath && reputationPaths[data.reputationPath]) reputationPath = data.reputationPath;
+        if (data.subjectGrades) Object.assign(subjectGrades, data.subjectGrades);
+        if (data.selectedSubjectKey && subjectsData[data.selectedSubjectKey]) selectedSubjectKey = data.selectedSubjectKey;
+        if (data.selectedDiffKey && difficulties[data.selectedDiffKey]) selectedDiffKey = data.selectedDiffKey;
+        if (data.selectedSeatKey && seatOptions[data.selectedSeatKey]) selectedSeatKey = data.selectedSeatKey;
+        if (data.inventory) Object.assign(inventory, data.inventory);
+        if (data.skills) Object.assign(skills, data.skills);
+        if (data.stats) Object.assign(stats, data.stats);
+        if (Array.isArray(data.unlockedTrophies)) unlockedTrophies = data.unlockedTrophies;
+        if (Array.isArray(data.unlockedSkins)) unlockedSkins = data.unlockedSkins;
+        if (data.equippedDeskSkin) equippedDeskSkin = data.equippedDeskSkin;
+        if (data.equippedHoodie) equippedHoodie = data.equippedHoodie;
+        return true;
+    }
+
+    function saveGame(silent = true) {
+        try {
+            const payload = buildSavePayload();
+            localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            if (!silent) {
+                showEventToast("💾 Játékállás sikeresen elmentve!");
+            }
+        } catch (err) {}
+    }
+
+    function loadSavedGameFromStorage() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return applySavePayload(parsed);
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function checkTrophies() {
+        trophiesCatalog.forEach(tr => {
+            if (!unlockedTrophies.includes(tr.id) && tr.check(stats)) {
+                unlockedTrophies.push(tr.id);
+                score += tr.bonus;
+                showEventToast(`🏆 Új trófea: ${tr.name} (+${tr.bonus} pt)!`);
+            }
+        });
+    }
+
+    // =========================================================================
+    // 5. DOM HIVATKOZÁSOK
+    // =========================================================================
+    const gameContainer = document.getElementById('game-container');
+    const canvas = document.getElementById('classroom-canvas');
+    const ctx = canvas.getContext('2d');
+    const teacherBanner = document.getElementById('teacher-banner');
+    const morsePill = document.getElementById('morse-signal-pill');
+    const eventToast = document.getElementById('event-toast');
+    const timerEl = document.getElementById('timer');
+    const scoreEl = document.getElementById('score');
+    const gradeDisplayEl = document.getElementById('grade-display');
+    const streakDisplayEl = document.getElementById('streak-display');
+    const warningsCountEl = document.getElementById('warnings-count');
+    const schoolNameDisplay = document.getElementById('school-name-display');
+    const repBadge = document.getElementById('rep-badge');
+    const popBadge = document.getElementById('pop-badge');
+    const moodBadge = document.getElementById('mood-badge');
+    const diffBadge = document.getElementById('diff-badge');
+    const activeBuffsBar = document.getElementById('active-buffs-bar');
+
+    const progressBar = document.getElementById('progress-bar');
+    const progressPercent = document.getElementById('progress-percent');
+    const alertBar = document.getElementById('alert-bar');
+    const suspicionText = document.getElementById('suspicion-text');
+    const alibiBar = document.getElementById('alibi-bar');
+    const alibiText = document.getElementById('alibi-text');
+    const stressBar = document.getElementById('stress-bar');
+    const stressText = document.getElementById('stress-text');
+    const staminaBar = document.getElementById('stamina-bar');
+    const staminaText = document.getElementById('stamina-text');
+
+    const infoCard = document.getElementById('info-card');
+    const cardTitleLeft = document.getElementById('card-title-left');
+    const cardContent = document.getElementById('card-content');
+
+    const qteBox = document.getElementById('qte-box');
+    const qteOptions = document.getElementById('qte-options');
+
+    const phoneStealthBar = document.getElementById('phone-stealth-bar');
+    const darkScreenBtn = document.getElementById('dark-screen-btn');
+    const silentPhoneBtn = document.getElementById('silent-phone-btn');
+
+    const touchControls = document.getElementById('touch-controls');
+    const cheatBtn = document.getElementById('cheat-button');
+    const alibiBtn = document.getElementById('alibi-button');
+    const distractBtn = document.getElementById('distract-btn');
+    const wcBtn = document.getElementById('wc-btn');
+    const calmBtn = document.getElementById('calm-btn');
+    const allyNoteBtn = document.getElementById('ally-note-btn');
+    const smokeBtn = document.getElementById('smoke-btn');
+    const passControls = document.getElementById('pass-controls');
+    const classmateButtons = document.getElementById('classmate-buttons');
+    const handInBtn = document.getElementById('hand-in-btn');
+
+    const startModal = document.getElementById('start-modal');
+    const interrogationModal = document.getElementById('interrogation-modal');
+    const principalModal = document.getElementById('principal-modal');
+    const wcModal = document.getElementById('wc-modal');
+    const breakModal = document.getElementById('break-modal');
+    const admissionModal = document.getElementById('admission-modal');
+    const reportModal = document.getElementById('report-modal');
+    const saveModal = document.getElementById('save-modal');
+    const trophyModal = document.getElementById('trophy-modal');
+
+    // =========================================================================
+    // 6. SEGÉDFÜGGVÉNYEK
+    // =========================================================================
+    let toastTimeout = null;
+    function showEventToast(text) {
+        eventToast.innerText = text;
+        eventToast.style.display = 'block';
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            eventToast.style.display = 'none';
+        }, 3200);
+    }
+
+    let morseTimeout = null;
+    function triggerMorseSignal(label = "🖊️ *Katt-katt* Jelzés!") {
+        morsePill.innerText = label;
+        morsePill.style.display = 'block';
+        playMorseClickSound();
+        clearTimeout(morseTimeout);
+        morseTimeout = setTimeout(() => {
+            morsePill.style.display = 'none';
+        }, 1600);
+    }
+
+    function triggerContainerShake() {
+        gameContainer.classList.remove('shake');
+        void gameContainer.offsetWidth;
+        gameContainer.classList.add('shake');
+    }
+
+    function addScore(delta) {
+        score = Math.max(0, Math.round(score + delta));
+        checkTrophies();
+        updateHUD();
+    }
+
+    function addPopularity(delta) {
+        popularity = Math.min(100, Math.max(0, popularity + delta));
+        updateHUD();
+    }
+
+    function getShopDiscountMultiplier() {
+        return 1.0;
+    }
+
+    function rollDailyModifier() {
+        currentDailyModifier = dailyModifiers[Math.floor(Math.random() * dailyModifiers.length)];
+        const banner = document.getElementById('daily-modifier-banner');
+        if (banner) banner.innerText = currentDailyModifier.text;
+        weatherParticles = [];
+        for (let i = 0; i < 24; i++) {
+            weatherParticles.push({
+                x: Math.random() * 480,
+                y: Math.random() * 72,
+                speed: 0.8 + Math.random() * 1.4,
+                drift: (Math.random() - 0.5) * 0.7
+            });
+        }
+    }
+
+    function updateHUD() {
+        scoreEl.innerText = score;
+        gradeDisplayEl.innerText = grade + ".";
+        streakDisplayEl.innerText = streak.toFixed(1) + "x";
+        warningsCountEl.innerText = warnings;
+        const monthName = schoolMonths[monthIndex] || "Június";
+        const roomTag = grade >= 9 ? "Nagyterem (8 fő)" : "Kisterem";
+        schoolNameDisplay.innerText = `🏫 ${currentSchool.name} (${roomTag}) • ${monthName}`;
+
+        const rp = reputationPaths[reputationPath] || reputationPaths.ghost;
+        repBadge.innerText = rp.label;
+        popBadge.innerText = `💖 ${popularity}%`;
+        moodBadge.innerText = currentMood.label;
+        moodBadge.style.backgroundColor = currentMood.color;
+
+        const diff = difficulties[selectedDiffKey];
+        diffBadge.innerText = grade >= 9 ? `${diff.label} (5x)` : diff.label;
+        diffBadge.style.backgroundColor = diff.color;
+
+        const buffs = [];
+        if (inventory.hasPhone) buffs.push("📱 Mobil");
+        if (inventory.smartWatch) buffs.push("⌚ Okosóra");
+        if (inventory.whisperEarpiece) buffs.push("🎧 Fülhallgató");
+        if (inventory.coughPass) buffs.push("🗣️ Jelzőbérlet");
+        if (inventory.bottleCheat) buffs.push("🧴 Kulacs puska");
+        if (inventory.invisibleInk) buffs.push("🖋️ UV-toll");
+        if (inventory.darkFoil) buffs.push("🕶️ Fólia");
+        if (inventory.penScroll) buffs.push("🖊️ Tekercs");
+        if (inventory.luckyCharm) buffs.push("🍀 Kabala");
+        if (inventory.perfume) buffs.push("🌸 Parfüm");
+        if (inventory.luxuryPen) buffs.push("✒️ Arany toll");
+        if (canteenBuff) buffs.push(`🥐 ${canteenBuff.name}`);
+        if (activeEnergyBuff) buffs.push("⚡ Energia");
+        if (activeCoffeeBuff) buffs.push("☕ Tanári kávé");
+        activeBuffsBar.innerHTML = buffs.map(b => `<span class="buff-chip">${b}</span>`).join('');
+    }
+
+    function calculateGPA() {
+        let sum = 0, count = 0;
+        Object.values(subjectGrades).forEach(arr => arr.forEach(g => { sum += g; count++; }));
+        return count > 0 ? (sum / count) : 4.0;
+    }
+
+    function recordGrade(subjKey, gradeVal) {
+        if (!subjectGrades[subjKey]) subjectGrades[subjKey] = [];
+        subjectGrades[subjKey].push(gradeVal);
+    }
+
+    function showModal(modalEl) {
+        [startModal, interrogationModal, principalModal, wcModal, breakModal, admissionModal, reportModal, saveModal, trophyModal].forEach(m => {
+            if (m) m.classList.remove('active');
+        });
+        if (modalEl) modalEl.classList.add('active');
+    }
+
+    function setBannerMessage(msg, cssClass = "status-warning") {
+        teacherBanner.innerText = msg;
+        teacherBanner.className = cssClass;
+    }
+
+    function spawnParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 3.5,
+                vy: (Math.random() - 0.8) * 3.5,
+                life: 1.0,
+                color,
+                size: 2 + Math.random() * 2.5
+            });
+        }
+    }
+
+    // =========================================================================
+    // 7. OSZTÁLYTÁRSAK, KÖZÉPISKOLAI SZERELEM ÉS FŐELLENSÉG STRÉBER
+    // =========================================================================
+    const studentProfiles = [
+        { name: "Bence", hair: "#3e2723", shirt: "#ef4444", isGirl: false },
+        { name: "Lili", hair: "#eab308", shirt: "#3b82f6", isGirl: true },
+        { name: "Ákos", hair: "#1e293b", shirt: "#a855f7", isGirl: false },
+        { name: "Zsófi", hair: "#ea580c", shirt: "#14b8a6", isGirl: true },
+        { name: "Marci", hair: "#78350f", shirt: "#f97316", isGirl: false },
+        { name: "Petra", hair: "#7e22ce", shirt: "#10b981", isGirl: true },
+        { name: "Dávid", hair: "#0f172a", shirt: "#06b6d4", isGirl: false },
+        { name: "Nóri", hair: "#9a3412", shirt: "#ec4899", isGirl: true }
+    ];
+
+    function generateClassmates() {
+        const shuffled = [...studentProfiles].sort(() => Math.random() - 0.5);
+        const isHighSchool = grade >= 9;
+
+        let positions = [];
+        let snitchFlags = [];
+
+        if (!isHighSchool) {
+            positions = [
+                { x: 42, y: 158, w: 92, h: 30, scale: 1.0 },
+                { x: 194, y: 158, w: 92, h: 30, scale: 1.0 },
+                { x: 346, y: 158, w: 92, h: 30, scale: 1.0 }
+            ];
+            snitchFlags = [true, false, Math.random() < 0.45].sort(() => Math.random() - 0.5);
+        } else {
+            const backRow = [
+                { x: 24, y: 126, w: 88, h: 24, scale: 0.86 },
+                { x: 136, y: 126, w: 88, h: 24, scale: 0.86 },
+                { x: 256, y: 126, w: 88, h: 24, scale: 0.86 },
+                { x: 368, y: 126, w: 88, h: 24, scale: 0.86 }
+            ];
+            const midRow = [
+                { x: 24, y: 178, w: 88, h: 26, scale: 0.92 },
+                { x: 136, y: 178, w: 88, h: 26, scale: 0.92 },
+                { x: 256, y: 178, w: 88, h: 26, scale: 0.92 },
+                { x: 368, y: 178, w: 88, h: 26, scale: 0.92 }
+            ];
+            positions = [...backRow, ...midRow];
+
+            const snitchCount = 4;
+            for (let i = 0; i < positions.length; i++) snitchFlags.push(i < snitchCount);
+            snitchFlags.sort(() => Math.random() - 0.5);
+        }
+
+        const girlIndices = [];
+        shuffled.forEach((prof, idx) => {
+            if (isHighSchool && idx < positions.length && prof.isGirl) {
+                girlIndices.push(idx);
+            }
+        });
+
+        const crushChance = 0.34
+            + (skills.charm * 0.08)
+            + (popularity / 250)
+            + (reputationPath === 'hero' ? 0.12 : 0)
+            + (inventory.perfume ? 0.15 : 0)
+            + (currentDailyModifier.crushBonus || 0);
+
+        const crushSet = new Set();
+        if (isHighSchool && girlIndices.length > 0) {
+            const maxCrushGirls = Math.max(1, girlIndices.length - 1);
+            const shuffledGirls = [...girlIndices].sort(() => Math.random() - 0.5);
+            shuffledGirls.forEach(idx => {
+                if (crushSet.size < maxCrushGirls && Math.random() < Math.min(0.85, crushChance)) {
+                    crushSet.add(idx);
+                }
+            });
+            if (crushSet.size === 0 && Math.random() < 0.55) {
+                crushSet.add(shuffledGirls[0]);
+            }
+        }
+
+        let archRivalAssigned = false;
+
+        classmates = positions.map((pos, idx) => {
+            const prof = shuffled[idx % shuffled.length];
+            const isSnitch = snitchFlags[idx];
+            const isCrush = isHighSchool && prof.isGirl && crushSet.has(idx);
+            const isArchRival = isHighSchool && isSnitch && !isCrush && !archRivalAssigned;
+            if (isArchRival) archRivalAssigned = true;
+
+            const teacherFavLevel = isArchRival ? 5 : (isSnitch ? (Math.floor(Math.random() * 3) + 3) : (Math.floor(Math.random() * 2) + 1));
+            const bribeCost = Math.min(1800, Math.max(750, 500 + teacherFavLevel * 260));
+            const autoBribedForCrush = isCrush;
+
+            return {
+                id: idx,
+                name: prof.name,
+                hair: prof.hair,
+                shirt: prof.shirt,
+                isGirl: Boolean(prof.isGirl),
+                isCrush: isCrush,
+                crushSaveChance: 0.50,
+                crushBoosted: false,
+                isArchRival: isArchRival,
+                x: pos.x,
+                y: pos.y,
+                w: pos.w,
+                h: pos.h,
+                scale: pos.scale,
+                isSnitch,
+                teacherFavLevel,
+                bribeCost,
+                bribed: autoBribedForCrush,
+                loyal: autoBribedForCrush,
+                snitching: false,
+                clue: isArchRival
+                    ? "😈 Főellenség stréber! Cseles, korán befejezi"
+                    : (isCrush
+                        ? (isSnitch ? "💖 Szerelmes stréber – ingyen segít & WC-ben is véd!" : "💖 Szerelmes beléd • WC-ben is segít!")
+                        : (isSnitch
+                            ? (teacherFavLevel >= 4 ? "Szemüveges stréber, vigyorog" : "A tanárra les, gyanúsan néz")
+                            : "Izzad, tollat rág, segítség kell"))
+            };
+        });
+    }
+
+    function getActiveCrushGirls() {
+        if (grade < 9) return [];
+        return classmates.filter(m => m.isGirl && m.isCrush && !m.snitching);
+    }
+
+    function tryCrushSaveFromCatch(reasonText, scoreDelta = -150, fromBathroom = false) {
+        const crushGirls = getActiveCrushGirls();
+        if (crushGirls.length === 0) return false;
+
+        const rescuer = crushGirls[Math.floor(Math.random() * crushGirls.length)];
+        const saveChance = rescuer.crushSaveChance || 0.50;
+        const saved = Math.random() < saveChance;
+
+        if (!saved) {
+            showEventToast(`💔 ${rescuer.name} próbált védeni (${Math.round(saveChance * 100)}%), de nem sikerült!`);
+            return false;
+        }
+
+        isPlaying = true;
+        gamePhase = 'writing';
+        suspicion = 35;
+        stress = Math.max(0, stress - 20);
+        interrogationCooldown = 120;
+        teacherState = 'back';
+        teacherTargetX = 240;
+        teacherTargetY = 86;
+        stateTimer = 45;
+        stats.crushSaves++;
+        addPopularity(4);
+        checkTrophies();
+
+        touchControls.style.display = 'grid';
+        passControls.style.display = 'none';
+        if (inventory.hasPhone) phoneStealthBar.classList.add('visible');
+        refreshQuestionCardText();
+
+        spawnParticles(rescuer.x + rescuer.w / 2, rescuer.y, "#f472b6", 18);
+        playTone(659.25, 'sine', 0.14, 0.09, true);
+        setTimeout(() => playTone(880, 'sine', 0.18, 0.09, true), 90);
+
+        const suffix = fromBathroom ? " (visszaértél a mosdóból)" : "";
+        setBannerMessage(`💖 ${rescuer.name} megmagyarázta a tanárnak, hogy nem puskáztál!${suffix}`, "status-safe");
+        showEventToast(`💖 ${rescuer.name} megmentett a lebukástól! Gyanakvás: 35%`);
+
+        updateTeacherBanner();
+        updateActionButtonsUI();
+        updateBars();
+        drawClassroom();
+
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+        gameLoopInterval = setInterval(gameLoop, 50);
+        timerInterval = setInterval(updateLessonTimer, 1000);
+        return true;
+    }
+
+    // =========================================================================
+    // 8. KEZDŐKÉPERNYŐ, MENTÉS GOMBOK ÉS VÁLASZTÓK
+    // =========================================================================
+    document.querySelectorAll('#subject-selector .choice-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+            initAudio();
+            document.querySelectorAll('#subject-selector .choice-card').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedSubjectKey = btn.getAttribute('data-subj');
+            drawClassroom();
+        });
+    });
+
+    document.querySelectorAll('#seat-selector .choice-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+            initAudio();
+            document.querySelectorAll('#seat-selector .choice-card').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedSeatKey = btn.getAttribute('data-seat');
+            drawClassroom();
+        });
+    });
+
+    document.querySelectorAll('#diff-selector .choice-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+            initAudio();
+            document.querySelectorAll('#diff-selector .choice-card').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedDiffKey = btn.getAttribute('data-diff');
+            updateHUD();
+        });
+    });
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+        initAudio();
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-toggle').innerText = soundEnabled ? "🔊" : "🔇";
+    });
+
+    document.getElementById('open-save-modal-btn').addEventListener('click', () => {
+        if (isPlaying) return;
+        showModal(saveModal);
+    });
+
+    document.getElementById('close-save-modal-btn').addEventListener('click', () => {
+        if (breakTimeLeft > 0 && gamePhase === 'break') {
+            showModal(breakModal);
+        } else {
+            showModal(startModal);
+        }
+    });
+
+    document.getElementById('manual-save-btn').addEventListener('click', () => {
+        saveGame(false);
+    });
+
+    document.getElementById('export-save-btn').addEventListener('click', () => {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(buildSavePayload()))));
+        document.getElementById('save-code-textarea').value = encoded;
+        showEventToast("📤 Mentési kód legenerálva!");
+    });
+
+    document.getElementById('import-save-btn').addEventListener('click', () => {
+        const rawCode = document.getElementById('save-code-textarea').value.trim();
+        if (!rawCode) return;
+        try {
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(rawCode))));
+            if (applySavePayload(decoded)) {
+                saveGame(true);
+                syncSelectorHighlights();
+                generateClassmates();
+                updateHUD();
+                drawClassroom();
+                showEventToast("📥 Mentés sikeresen betöltve!");
+                showModal(startModal);
+            }
+        } catch (err) {
+            showEventToast("❌ Hibás mentési kód!");
+        }
+    });
+
+    document.getElementById('continue-save-btn').addEventListener('click', () => {
+        initAudio();
+        showModal(null);
+        startLesson();
+    });
+
+    document.getElementById('reset-save-btn').addEventListener('click', () => {
+        localStorage.removeItem(SAVE_KEY);
+        score = 0;
+        grade = 8;
+        monthIndex = 0;
+        warnings = 0;
+        streak = 1.0;
+        popularity = 10;
+        reputationPath = "ghost";
+        currentSchool = { id: "alt", name: "Általános Iskola", strictMult: 1.0 };
+        admittedHighSchool = null;
+        subjectGrades = { tori: [4], matek: [4], biosz: [4], info: [4], kemia: [4], fizika: [4], technika: [4], irodalom: [4], foldrajz: [4], angol: [4] };
+        Object.assign(inventory, {
+            erasers: 1, hasPhone: false, energyDrinks: 0, whisperEarpiece: false, teacherCoffee: 0,
+            forgedNote: 0, smartWatch: false, invisibleInk: false, coughPass: false, chewingGum: 0,
+            parentExcuse: 0, bottleCheat: false, eraserPack: 0, darkFoil: false, penScroll: false,
+            smokeBombs: 0, luckyCharm: false, perfume: false, luxuryPen: false
+        });
+        Object.assign(skills, { eagleEye: 0, quickHand: 0, pokerFace: 0, charm: 0, ironNerves: 0 });
+        unlockedSkins = ["desk_wood", "hoodie_orange"];
+        equippedDeskSkin = "desk_wood";
+        equippedHoodie = "hoodie_orange";
+        rollDailyModifier();
+        generateClassmates();
+        document.getElementById('saved-game-banner').style.display = 'none';
+        updateHUD();
+        drawClassroom();
+        showEventToast("🆕 Új életút indítva!");
+    });
+
+    document.getElementById('open-trophy-modal-btn').addEventListener('click', () => {
+        if (isPlaying) return;
+        renderTrophiesAndStats();
+        showModal(trophyModal);
+    });
+
+    document.getElementById('close-trophy-modal-btn').addEventListener('click', () => {
+        if (breakTimeLeft > 0 && gamePhase === 'break') {
+            showModal(breakModal);
+        } else {
+            showModal(startModal);
+        }
+    });
+
+    document.getElementById('start-lesson-btn').addEventListener('click', () => {
+        initAudio();
+        showModal(null);
+        startLesson();
+    });
+
+    function syncSelectorHighlights() {
+        document.querySelectorAll('#subject-selector .choice-card').forEach(b => {
+            b.classList.toggle('selected', b.getAttribute('data-subj') === selectedSubjectKey);
+        });
+        document.querySelectorAll('#seat-selector .choice-card').forEach(b => {
+            b.classList.toggle('selected', b.getAttribute('data-seat') === selectedSeatKey);
+        });
+        document.querySelectorAll('#diff-selector .choice-card').forEach(b => {
+            b.classList.toggle('selected', b.getAttribute('data-diff') === selectedDiffKey);
+        });
+    }
+
+    // =========================================================================
+    // 9. 4 SZAKASZOS TANÓRA INDÍTÁSA, ALIBI ÍRÁS & SZAKASZ-ELLENŐRZŐPONTOK
+    // =========================================================================
+    function getCurrentStageIndex() {
+        if (progress < 25) return 0;
+        if (progress < 50) return 1;
+        if (progress < 75) return 2;
+        return 3;
+    }
+
+    function refreshQuestionCardText() {
+        const subj = subjectsData[selectedSubjectKey];
+        const stageIdx = getCurrentStageIndex();
+        currentQuestion = subj.questions[stageIdx % subj.questions.length];
+
+        if (isCheatHeld) {
+            if (inventory.hasPhone) {
+                infoCard.className = phoneDarkScreen ? 'cheating-mode phone-mode dark-screen' : 'cheating-mode phone-mode';
+                cardTitleLeft.innerText = `📱 MOBIL PUSKA (${stageIdx + 1}/4) ${phoneDarkScreen ? '• SÖTÉT' : ''} ${phoneSilentMode ? '• NÉMA' : ''}`;
+            } else {
+                infoCard.className = 'cheating-mode';
+                cardTitleLeft.innerText = `🤫 PAD ALATTI PUSKA (${stageIdx + 1}/4)`;
+            }
+            cardContent.innerText = currentQuestion.c;
+        } else {
+            const isFinalExamBoss = (grade === 12 && monthIndex === 9);
+            infoCard.className = '';
+            cardTitleLeft.innerText = isFinalExamBoss
+                ? `🎓 ÉRETTSÉGI (${stageIdx + 1}/4) • ${subj.name.toUpperCase()}`
+                : `📝 ${stageIdx + 1}/4. SZAKASZ • ${subj.name.toUpperCase()}`;
+            cardContent.innerText = currentQuestion.q;
+        }
+    }
+
+    function startLesson() {
+        const subj = subjectsData[selectedSubjectKey];
+        gamePhase = 'writing';
+        isPlaying = true;
+        isCheatHeld = false;
+        isAlibiHeld = false;
+        cheatPullAnim = 0;
+        progress = 0;
+        triggeredCheckpoints = new Set();
+        suspicion = 0;
+        alibi = 0;
+        stress = 0;
+        stamina = 100;
+        timeLeft = 90;
+        timerEl.innerText = timeLeft;
+        eraserCooldown = 0;
+        eraserAnim = null;
+        paperThrowAnim = null;
+        particles = [];
+        interrogationCooldown = 0;
+        activeRandomEvent = null;
+        randomEventTimer = 0;
+        qteActive = false;
+        qteBox.classList.remove('visible');
+
+        currentMood = teacherArchetypes[Math.floor(Math.random() * teacherArchetypes.length)];
+        allyFavors = classmates.filter(m => m.loyal || m.isCrush).length;
+
+        activeEnergyBuff = inventory.energyDrinks > 0;
+        if (activeEnergyBuff) inventory.energyDrinks--;
+
+        activeCoffeeBuff = inventory.teacherCoffee > 0;
+        if (activeCoffeeBuff) inventory.teacherCoffee--;
+
+        teacherState = 'back';
+        stateTimer = 38;
+        teacherX = 240;
+        teacherY = 86;
+        teacherTargetX = 240;
+        teacherTargetY = 86;
+
+        const expectedCount = grade >= 9 ? 8 : 3;
+        if (classmates.length < expectedCount || (grade < 9 && classmates.length > 3)) {
+            generateClassmates();
+        } else {
+            classmates.forEach(m => { m.snitching = false; });
+        }
+
+        updateCheatButtonUI();
+        updateActionButtonsUI();
+        updateTeacherBanner();
+        updateHUD();
+        refreshQuestionCardText();
+
+        touchControls.style.display = 'grid';
+        passControls.style.display = 'none';
+
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+        gameLoopInterval = setInterval(gameLoop, 50);
+        timerInterval = setInterval(updateLessonTimer, 1000);
+        updateBars();
+        drawClassroom();
+    }
+
+    function updateLessonTimer() {
+        if (!isPlaying || gamePhase === 'paused') return;
+        timeLeft--;
+        timerEl.innerText = Math.max(0, timeLeft);
+
+        if ((timeLeft === 62 || timeLeft === 34) && !activeRandomEvent && Math.random() < 0.65) {
+            triggerRandomClassroomEvent();
+        }
+
+        if (timeLeft === 45 && !qteActive && Math.random() < 0.55) {
+            triggerSuddenQTE(false);
+        }
+
+        if (timeLeft <= 0) {
+            isPlaying = false;
+            releaseCheatHold();
+            releaseAlibiHold();
+            clearInterval(gameLoopInterval);
+            clearInterval(timerInterval);
+
+            if (gamePhase === 'passing' || progress >= 100) {
+                completeLessonWin(0);
+            } else {
+                streak = 1.0;
+                recordGrade(selectedSubjectKey, 1);
+                playLoseSound();
+                handleCaughtIncident("Lejárt a 90 mp-es dolgozatidő, és nem készültél el! (-150 pt, +1 figyelmeztetés)", -150);
+            }
+        }
+    }
+
+    function completeLessonWin(extraPassPts) {
+        canteenBuff = null;
+        const diff = difficulties[selectedDiffKey];
+        const seat = seatOptions[selectedSeatKey];
+        const dailyBonus = currentDailyModifier.id === "inspector" ? 1.2 : 1.0;
+        const earned = Math.round((diff.basePts + extraPassPts) * seat.scoreMult * streak * dailyBonus);
+        addScore(earned);
+        recordGrade(selectedSubjectKey, 5);
+        stats.testsPassed++;
+        streak = Math.min(3.0, Number((streak + 0.25).toFixed(2)));
+        if (streak > stats.maxStreak) stats.maxStreak = streak;
+        checkTrophies();
+        playWinSound();
+        setBannerMessage(`🎉 4/4 Szakasz kész! +${earned} pt (Szorzó: ${streak.toFixed(1)}x)`, "status-safe");
+        advanceMonthAndOpenBreak();
+    }
+
+    function triggerRandomClassroomEvent() {
+        const events = [
+            { id: "bird", text: "🐦 Madár koppant az ablakon! (A tanár odanéz)", duration: 90, effect: "distract" },
+            { id: "mower", text: "🚜 Kint füvet nyírnak! (A hangok elnyomva)", duration: 150, effect: "quiet" },
+            { id: "flicker", text: "💡 Villódzik a neonlámpa! (Nehezebb észrevenni)", duration: 140, effect: "stealth" },
+            { id: "knock", text: "🚪 Kopogtatnak az ajtón! (A tanár az ajtóhoz lép)", duration: 100, effect: "distract" }
+        ];
+        activeRandomEvent = events[Math.floor(Math.random() * events.length)];
+        randomEventTimer = activeRandomEvent.duration;
+        showEventToast(activeRandomEvent.text);
+        if (activeRandomEvent.effect === "distract") {
+            teacherState = 'distracted';
+            stateTimer = 70;
+            teacherTargetX = 40;
+            teacherTargetY = 86;
+        }
+    }
+
+    function triggerSuddenQTE(isCheckpoint = false, cpPercent = 25) {
+        if (qteActive) return;
+        releaseCheatHold();
+        releaseAlibiHold();
+        qteActive = true;
+        qteTimer = 5;
+        qteBox.className = isCheckpoint ? 'qte-box visible checkpoint-style' : 'qte-box visible';
+        document.getElementById('qte-prompt').innerHTML = isCheckpoint
+            ? `📌 ${cpPercent}% SZAKASZ-ELLENŐRZŐPONT: <strong>${currentQuestion.qteQ}</strong> (<span id="qte-timer">5</span>s)`
+            : `⚡ HIRTELEN KÉRDÉS: <strong>${currentQuestion.qteQ}</strong> (<span id="qte-timer">5</span>s)`;
+
+        const answers = [
+            { text: currentQuestion.qteA, ok: true },
+            { text: currentQuestion.qteWrong[0], ok: false },
+            { text: currentQuestion.qteWrong[1], ok: false }
+        ].sort(() => Math.random() - 0.5);
+
+        qteOptions.innerHTML = '';
+        answers.forEach(ans => {
+            const b = document.createElement('button');
+            b.className = 'qte-btn';
+            b.type = 'button';
+            b.innerText = ans.text;
+            b.addEventListener('click', () => {
+                if (!qteActive) return;
+                clearInterval(qteInterval);
+                qteActive = false;
+                qteBox.className = 'qte-box';
+                if (ans.ok) {
+                    suspicion = Math.max(0, suspicion - 15);
+                    alibi = Math.min(100, alibi + 15);
+                    addScore(75);
+                    showEventToast("✅ Helyes válasz! (-15% gyanú, +15% Alibi, +75 pt)");
+                } else {
+                    suspicion = Math.min(99, suspicion + 30);
+                    showEventToast("❌ Rossz válasz! (+30% gyanakvás)");
+                }
+            });
+            qteOptions.appendChild(b);
+        });
+
+        clearInterval(qteInterval);
+        qteInterval = setInterval(() => {
+            qteTimer--;
+            const el = document.getElementById('qte-timer');
+            if (el) el.innerText = Math.max(0, qteTimer);
+            if (qteTimer <= 0) {
+                clearInterval(qteInterval);
+                qteActive = false;
+                qteBox.className = 'qte-box';
+                suspicion = Math.min(99, suspicion + 30);
+                showEventToast("⏰ Lejárt az idő! (+30% gyanakvás)");
+            }
+        }, 1000);
+    }
+
+    function updateCheatButtonUI() {
+        if (inventory.hasPhone) {
+            cheatBtn.classList.add('phone-active-style');
+            cheatBtn.innerHTML = '📱 TARTSD NYOMVA<br><small style="font-weight:400;">(Mobil puska)</small>';
+            phoneStealthBar.classList.add('visible');
+        } else {
+            cheatBtn.classList.remove('phone-active-style');
+            cheatBtn.innerHTML = '👆 TARTSD NYOMVA<br><small style="font-weight:400;">(Pad alatti lap)</small>';
+            phoneStealthBar.classList.remove('visible');
+        }
+        darkScreenBtn.className = phoneDarkScreen ? 'stealth-toggle-btn active-dark' : 'stealth-toggle-btn';
+        darkScreenBtn.innerText = phoneDarkScreen ? '🌙 Sötét kijelző: BE' : '🌙 Sötét kijelző: KI';
+        silentPhoneBtn.className = phoneSilentMode ? 'stealth-toggle-btn active-silent' : 'stealth-toggle-btn';
+        silentPhoneBtn.innerText = phoneSilentMode ? '🔕 Néma mód: BE' : '🔕 Néma mód: KI';
+    }
+
+    function updateActionButtonsUI() {
+        if (eraserCooldown > 0) {
+            distractBtn.classList.add('cooldown-warn');
+            distractBtn.innerHTML = `⚠️ ${eraserCooldown.toFixed(1)}s (${inventory.erasers})`;
+            distractBtn.disabled = inventory.erasers <= 0;
+        } else {
+            distractBtn.classList.remove('cooldown-warn');
+            distractBtn.innerHTML = `✏️ Radír (${inventory.erasers})`;
+            distractBtn.disabled = inventory.erasers <= 0;
+        }
+
+        if (inventory.hasPhone) {
+            wcBtn.disabled = false;
+            wcBtn.innerHTML = `🚽 WC (20mp)`;
+        } else {
+            wcBtn.disabled = true;
+            wcBtn.innerHTML = `🚽 WC (Mobil)`;
+        }
+
+        calmBtn.innerHTML = inventory.chewingGum > 0
+            ? `🍬 Rágó (${inventory.chewingGum})`
+            : `😮‍💨 Nyugalom`;
+
+        allyNoteBtn.disabled = allyFavors <= 0;
+        allyNoteBtn.innerHTML = `💌 Súgó (${allyFavors})`;
+
+        smokeBtn.disabled = inventory.smokeBombs <= 0;
+        smokeBtn.innerHTML = `💨 Bűz (${inventory.smokeBombs})`;
+    }
+
+    darkScreenBtn.addEventListener('click', () => {
+        if (!inventory.hasPhone) return;
+        phoneDarkScreen = !phoneDarkScreen;
+        updateCheatButtonUI();
+        refreshQuestionCardText();
+        drawClassroom();
+    });
+
+    silentPhoneBtn.addEventListener('click', () => {
+        if (!inventory.hasPhone) return;
+        phoneSilentMode = !phoneSilentMode;
+        updateCheatButtonUI();
+        refreshQuestionCardText();
+    });
+
+    function engageCheatHold() {
+        if (!isPlaying || gamePhase !== 'writing' || qteActive) return;
+        initAudio();
+        isAlibiHeld = false;
+        alibiBtn.classList.remove('active');
+        isCheatHeld = true;
+        cheatBtn.classList.add('active');
+        refreshQuestionCardText();
+    }
+
+    function releaseCheatHold() {
+        if (!isCheatHeld) return;
+        isCheatHeld = false;
+        cheatBtn.classList.remove('active');
+        if (gamePhase === 'writing') {
+            refreshQuestionCardText();
+        }
+    }
+
+    function engageAlibiHold() {
+        if (!isPlaying || gamePhase !== 'writing') return;
+        initAudio();
+        releaseCheatHold();
+        isAlibiHeld = true;
+        alibiBtn.classList.add('active');
+    }
+
+    function releaseAlibiHold() {
+        if (!isAlibiHeld) return;
+        isAlibiHeld = false;
+        alibiBtn.classList.remove('active');
+    }
+
+    cheatBtn.addEventListener('pointerdown', engageCheatHold);
+    cheatBtn.addEventListener('pointerup', releaseCheatHold);
+    cheatBtn.addEventListener('pointerleave', releaseCheatHold);
+    cheatBtn.addEventListener('pointercancel', releaseCheatHold);
+
+    alibiBtn.addEventListener('pointerdown', engageAlibiHold);
+    alibiBtn.addEventListener('pointerup', releaseAlibiHold);
+    alibiBtn.addEventListener('pointerleave', releaseAlibiHold);
+    alibiBtn.addEventListener('pointercancel', releaseAlibiHold);
+
+    calmBtn.addEventListener('click', () => {
+        if (!isPlaying || gamePhase !== 'writing') return;
+        initAudio();
+        if (inventory.chewingGum > 0) {
+            inventory.chewingGum--;
+            stress = Math.max(0, stress - 60);
+            stamina = Math.min(100, stamina + 20);
+            showEventToast("🍬 Rágógumi elrágva! (-60% stressz, +20% fókusz)");
+        } else {
+            stress = Math.max(0, stress - 25);
+            stamina = Math.min(100, stamina + 10);
+            showEventToast("😮‍💨 Mély levegő! (-25% stressz, +10% fókusz)");
+        }
+        updateActionButtonsUI();
+        updateBars();
+    });
+
+    allyNoteBtn.addEventListener('click', () => {
+        if (!isPlaying || gamePhase !== 'writing' || allyFavors <= 0) return;
+        initAudio();
+        allyFavors--;
+        progress = Math.min(100, progress + 12);
+        refreshQuestionCardText();
+        showEventToast("💌 Hűséges társad átcsúsztatott egy súgó cetlit! (+12%)");
+        updateActionButtonsUI();
+        updateBars();
+        if (progress >= 100) enterPassingPhase();
+    });
+
+    smokeBtn.addEventListener('click', () => {
+        if (!isPlaying || gamePhase !== 'writing' || inventory.smokeBombs <= 0) return;
+        initAudio();
+        inventory.smokeBombs--;
+        suspicion = 0;
+        teacherState = 'distracted';
+        stateTimer = 65;
+        teacherTargetX = 430;
+        teacherTargetY = 86;
+        spawnParticles(240, 250, "#94a3b8", 22);
+        playDistractSound();
+        showEventToast("💨 Bűzbomba aktiválva! Gyanakvás: 0%, tanár elterelve!");
+        updateTeacherBanner();
+        updateActionButtonsUI();
+        updateBars();
+    });
+
+    // =========================================================================
+    // 10. RADÍR DOBÁS & INTERAKTÍV PAD KELLÉKEK KOPPINTÁSSAL
+    // =========================================================================
+    function throwDistractionEraser() {
+        if (!isPlaying || gamePhase !== 'writing' || inventory.erasers <= 0) return;
+        initAudio();
+
+        if (eraserCooldown > 0) {
+            releaseCheatHold();
+            releaseAlibiHold();
+            playLoseSound();
+            recordGrade(selectedSubjectKey, 1);
+            handleCaughtIncident("Túl gyakran dobáltad a radírt! A tanár rájött, hogy te dobálod (-150 pt, +1 figyelmeztetés)!", -150);
+            return;
+        }
+
+        inventory.erasers--;
+        eraserCooldown = 5.0;
+        playDistractSound();
+
+        const targetX = Math.random() > 0.5 ? 60 : 420;
+        eraserAnim = { x: 240, y: 265, targetX, targetY: 115, t: 0 };
+
+        teacherState = 'distracted';
+        stateTimer = 55;
+        teacherTargetX = targetX;
+        teacherTargetY = 86;
+        setBannerMessage("🤨 Mi koppant ott?! (Elterelve!)", "status-safe");
+        suspicion = Math.max(0, suspicion - 18);
+        updateActionButtonsUI();
+    }
+
+    distractBtn.addEventListener('click', throwDistractionEraser);
+
+    canvas.addEventListener('click', (e) => {
+        if (!isPlaying || gamePhase !== 'writing') return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+
+        if (cx >= 132 && cx <= 178 && cy >= 225 && cy <= 268) {
+            stress = Math.max(0, stress - 25);
+            stamina = Math.min(100, stamina + 15);
+            spawnParticles(152, 244, "#38bdf8", 10);
+            showEventToast("💧 Korttyintottál a kulacsból! (-25% stressz, +15% fókusz)");
+            updateBars();
+            return;
+        }
+
+        if (cx >= 268 && cx <= 332 && cy >= 230 && cy <= 268 && inventory.erasers > 0) {
+            throwDistractionEraser();
+        }
+    });
+
+    // =========================================================================
+    // 11. WC-RE KIMENŐS PUSKÁZÁS MINIJÁTÉK (SZERELMES LÁNYOK BENYITHATNAK SEGÍTENI!)
+    // =========================================================================
+    const wcCanvas = document.getElementById('wc-canvas');
+    const wcCtx = wcCanvas.getContext('2d');
+    const wcCrushBanner = document.getElementById('wc-crush-banner');
+    const wcSinkBtn = document.getElementById('wc-sink-btn');
+
+    let wcTimeLeft = 20;
+    let wcCopying = false;
+    let wcSinkOpen = false;
+    let wcDoorState = 'closed';
+    let wcDoorTimer = 0;
+    let wcCrushHelper = null;
+    let wcDoorLockedByCrush = false;
+
+    wcBtn.addEventListener('click', () => {
+        if (!isPlaying || gamePhase !== 'writing' || !inventory.hasPhone) return;
+        initAudio();
+        releaseCheatHold();
+        releaseAlibiHold();
+        gamePhase = 'paused';
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+
+        wcTimeLeft = 20;
+        wcCopying = false;
+        wcSinkOpen = false;
+        wcDoorLockedByCrush = false;
+        wcCrushHelper = null;
+        wcCrushBanner.style.display = 'none';
+        wcCopyBtn.classList.remove('crush-boosted');
+        wcSinkBtn.innerText = "🚰 Csap megnyitása: KI";
+        wcDoorState = 'closed';
+        wcDoorTimer = 34;
+
+        document.getElementById('wc-timer').innerText = wcTimeLeft;
+        document.getElementById('wc-progress-text').innerText = Math.floor(progress) + "%";
+        document.getElementById('wc-progress-bar').style.width = progress + "%";
+        drawWcScene();
+        showModal(wcModal);
+
+        wcTimerInterval = setInterval(() => {
+            wcTimeLeft--;
+            document.getElementById('wc-timer').innerText = wcTimeLeft;
+            if (wcTimeLeft <= 0) leaveBathroom(false);
+        }, 1000);
+
+        wcDoorInterval = setInterval(wcLoop, 50);
+    });
+
+    wcSinkBtn.addEventListener('click', () => {
+        wcSinkOpen = !wcSinkOpen;
+        wcSinkBtn.innerText = wcSinkOpen ? "🚰 Csap megnyitása: BE (Hangos)" : "🚰 Csap megnyitása: KI";
+    });
+
+    const wcCopyBtn = document.getElementById('wc-copy-btn');
+    wcCopyBtn.addEventListener('pointerdown', () => { wcCopying = true; });
+    wcCopyBtn.addEventListener('pointerup', () => { wcCopying = false; });
+    wcCopyBtn.addEventListener('pointerleave', () => { wcCopying = false; });
+    wcCopyBtn.addEventListener('pointercancel', () => { wcCopying = false; });
+
+    document.getElementById('wc-return-btn').addEventListener('click', () => leaveBathroom(false));
+
+    function drawWcScene() {
+        const cw = wcCanvas.width;
+        const ch = wcCanvas.height;
+        wcCtx.clearRect(0, 0, cw, ch);
+
+        wcCtx.fillStyle = "#1e293b";
+        wcCtx.fillRect(0, 0, cw, ch);
+        wcCtx.strokeStyle = "rgba(148,163,184,0.12)";
+        for (let x = 0; x < cw; x += 28) {
+            wcCtx.beginPath(); wcCtx.moveTo(x, 0); wcCtx.lineTo(x, ch); wcCtx.stroke();
+        }
+
+        const dx = 32, dy = 24, dw = 78, dh = 116;
+        wcCtx.fillStyle = wcDoorLockedByCrush ? "#be185d" : (wcDoorState === 'open' ? "#e11d48" : (wcDoorState === 'footsteps' ? "#d97706" : "#475569"));
+        wcCtx.fillRect(dx, dy, dw, dh);
+        wcCtx.strokeStyle = "#e2e8f0";
+        wcCtx.lineWidth = 2;
+        wcCtx.strokeRect(dx, dy, dw, dh);
+
+        wcCtx.fillStyle = "#fff";
+        wcCtx.font = "bold 10px Inter, sans-serif";
+        wcCtx.textAlign = "center";
+        if (wcDoorLockedByCrush && wcCrushHelper) {
+            wcCtx.fillText("🔒 ZÁRVA", dx + dw / 2, dy + 24);
+            wcCtx.font = "26px sans-serif";
+            wcCtx.fillText("💖", dx + dw / 2, dy + 66);
+            wcCtx.font = "bold 10px Inter, sans-serif";
+            wcCtx.fillText(wcCrushHelper.name, dx + dw / 2, dy + 94);
+        } else if (wcDoorState === 'open') {
+            wcCtx.fillText("NYITVA!", dx + dw / 2, dy + 24);
+            wcCtx.font = "28px sans-serif";
+            wcCtx.fillText("👀", dx + dw / 2, dy + 68);
+        } else if (wcDoorState === 'footsteps') {
+            wcCtx.fillText("LÉPTEK!", dx + dw / 2, dy + 24);
+            wcCtx.font = "26px sans-serif";
+            wcCtx.fillText("👣", dx + dw / 2, dy + 68);
+        } else {
+            wcCtx.fillText("ZÁRVA", dx + dw / 2, dy + 24);
+            wcCtx.font = "24px sans-serif";
+            wcCtx.fillText("🚪", dx + dw / 2, dy + 68);
+        }
+
+        wcCtx.fillStyle = "#0f172a";
+        wcCtx.fillRect(150, 48, 120, 76);
+        wcCtx.strokeStyle = wcCopying ? "#38bdf8" : "#64748b";
+        wcCtx.strokeRect(150, 48, 120, 76);
+        wcCtx.fillStyle = wcCopying ? "#38bdf8" : "#94a3b8";
+        wcCtx.font = "bold 11px Inter, sans-serif";
+        wcCtx.fillText(wcCopying ? "📱 MÁSOLÁS..." : "📱 KÉSZENLÉT", 210, 82);
+        wcCtx.font = "9px Inter, sans-serif";
+        wcCtx.fillText(wcDoorLockedByCrush ? "2x SEBESSÉG (💖)" : "1x SEBESSÉG", 210, 102);
+
+        if (wcDoorLockedByCrush && wcCrushHelper) {
+            wcCtx.fillStyle = "#ec4899";
+            wcCtx.beginPath();
+            wcCtx.arc(355, 76, 18, 0, Math.PI * 2);
+            wcCtx.fill();
+            wcCtx.fillStyle = "#fff";
+            wcCtx.font = "bold 10px Inter, sans-serif";
+            wcCtx.fillText(`💖 ${wcCrushHelper.name}`, 355, 112);
+            wcCtx.fillStyle = "#34d399";
+            wcCtx.fillText("Segít + őrködik!", 355, 126);
+        }
+    }
+
+    function wcLoop() {
+        wcDoorTimer--;
+        if (wcDoorTimer <= 0) {
+            if (wcDoorLockedByCrush) {
+                wcDoorState = 'footsteps';
+                wcDoorTimer = 28;
+                triggerMorseSignal("💖 Szerelmes lány súg: léptek közelednek!");
+            } else if (wcDoorState === 'closed') {
+                wcDoorState = 'footsteps';
+                wcDoorTimer = 18;
+                playWarningSound();
+            } else if (wcDoorState === 'footsteps') {
+                const crushGirls = getActiveCrushGirls();
+                const crushOpensChance = crushGirls.length > 0 ? Math.min(0.85, 0.45 + crushGirls.length * 0.2) : 0;
+
+                if (!wcDoorLockedByCrush && crushGirls.length > 0 && Math.random() < crushOpensChance) {
+                    wcDoorLockedByCrush = true;
+                    wcDoorState = 'closed';
+                    wcDoorTimer = 42;
+                    wcCrushHelper = crushGirls[Math.floor(Math.random() * crushGirls.length)];
+                    progress = Math.min(100, progress + 18);
+                    stats.wcCrushHelps++;
+                    addPopularity(5);
+                    checkTrophies();
+                    playTone(659.25, 'sine', 0.14, 0.09, true);
+                    setTimeout(() => playTone(880, 'sine', 0.18, 0.09, true), 85);
+                    wcCrushBanner.style.display = 'block';
+                    wcCrushBanner.innerText = `💖 ${wcCrushHelper.name} benyitott rád, bezárta az ajtót (+18% haladás, 2x sebesség, nem árul be)!`;
+                    wcCopyBtn.classList.add('crush-boosted');
+                    document.getElementById('wc-progress-text').innerText = Math.floor(progress) + "%";
+                    document.getElementById('wc-progress-bar').style.width = progress + "%";
+                    if (progress >= 100) {
+                        stats.wcEscapes++;
+                        checkTrophies();
+                        leaveBathroom(true);
+                        return;
+                    }
+                } else {
+                    wcDoorState = 'open';
+                    wcDoorTimer = 24;
+                }
+            } else {
+                wcDoorState = 'closed';
+                wcDoorTimer = Math.floor(Math.random() * 35) + 25;
+            }
+            drawWcScene();
+        }
+
+        if (wcCopying) {
+            if (!wcDoorLockedByCrush && wcDoorState === 'open') {
+                clearInterval(wcTimerInterval);
+                clearInterval(wcDoorInterval);
+                wcCopying = false;
+                if (tryCrushSaveFromCatch("WC-s lebukás", -150, true)) {
+                    showModal(null);
+                    return;
+                }
+                playLoseSound();
+                recordGrade(selectedSubjectKey, 1);
+                handleCaughtIncident("Valaki benyitott a WC-be, meglátta a kivitt dolgozatot és a telefont, és beárult (-150 pt, +1 figyelmeztetés)!", -150);
+                return;
+            }
+
+            const speedMult = wcDoorLockedByCrush ? 2.0 : 1.0;
+            progress = Math.min(100, progress + 1.15 * speedMult);
+            if (Math.random() < 0.25) playScribbleSound();
+            document.getElementById('wc-progress-text').innerText = Math.floor(progress) + "%";
+            document.getElementById('wc-progress-bar').style.width = progress + "%";
+            drawWcScene();
+
+            if (progress >= 100) {
+                stats.wcEscapes++;
+                checkTrophies();
+                leaveBathroom(true);
+            }
+        }
+    }
+
+    function leaveBathroom(completed) {
+        clearInterval(wcTimerInterval);
+        clearInterval(wcDoorInterval);
+        wcCopying = false;
+        showModal(null);
+        gamePhase = 'writing';
+        isPlaying = true;
+        refreshQuestionCardText();
+        updateBars();
+        if (completed) {
+            enterPassingPhase();
+        } else {
+            gameLoopInterval = setInterval(gameLoop, 50);
+            timerInterval = setInterval(updateLessonTimer, 1000);
+        }
+    }
+
+    // =========================================================================
+    // 12. TANÁRI KIHALLGATÁS (65%+ GYANAKVÁSNÁL – 35 KIFOGÁS)
+    // =========================================================================
+    function triggerTeacherInterrogation() {
+        releaseCheatHold();
+        releaseAlibiHold();
+        gamePhase = 'paused';
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+        playWarningSound();
+
+        const shuffled = [...thirtyFiveExcuses].sort(() => Math.random() - 0.5).slice(0, 3);
+        const container = document.getElementById('excuse-buttons');
+        container.innerHTML = '';
+
+        const highSchoolPenalty = grade >= 9 ? 0.42 : 1.0;
+        const skillBonus = (skills.charm * 0.05) + (inventory.luckyCharm ? 0.12 : 0);
+
+        shuffled.forEach(exc => {
+            const btn = document.createElement('button');
+            btn.className = 'excuse-btn';
+            btn.type = 'button';
+            btn.innerText = exc.text;
+            btn.addEventListener('click', () => {
+                const effectiveChance = Math.min(0.92, exc.chance * highSchoolPenalty + skillBonus);
+                if (Math.random() < effectiveChance) {
+                    stats.excusesSurvived++;
+                    checkTrophies();
+                    suspicion = 28;
+                    interrogationCooldown = 110;
+                    teacherState = 'back';
+                    teacherTargetX = 240;
+                    teacherTargetY = 86;
+                    stateTimer = 40;
+                    updateTeacherBanner();
+                    updateBars();
+                    showModal(null);
+                    gamePhase = 'writing';
+                    isPlaying = true;
+                    gameLoopInterval = setInterval(gameLoop, 50);
+                    timerInterval = setInterval(updateLessonTimer, 1000);
+                } else {
+                    if (tryCrushSaveFromCatch("Kihallgatási lebukás", -150, false)) {
+                        showModal(null);
+                        return;
+                    }
+                    playLoseSound();
+                    recordGrade(selectedSubjectKey, 1);
+                    handleCaughtIncident("A tanár nem hitte el a kifogásodat! Lebuktál (-150 pt, +1 figyelmeztetés)!", -150);
+                }
+            });
+            container.appendChild(btn);
+        });
+
+        showModal(interrogationModal);
+    }
+
+    // =========================================================================
+    // 13. LEBUKÁS (-150 PT, +1 FIGYELMEZTETÉS) & IGAZGATÓI IRODA (5/5)
+    // =========================================================================
+    function handleCaughtIncident(reasonText, scoreDelta = -150) {
+        isPlaying = false;
+        gamePhase = 'paused';
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+        clearInterval(qteInterval);
+        qteBox.className = 'qte-box';
+        triggerContainerShake();
+
+        streak = 1.0;
+        if (scoreDelta !== 0) addScore(scoreDelta);
+        warnings = Math.min(5, warnings + 1);
+        updateHUD();
+
+        if (warnings >= 5) {
+            openPrincipalOffice(`${reasonText} Összegyűlt az 5/5 figyelmeztetésed, ezért behívtak az igazgatói irodába!`);
+        } else {
+            setBannerMessage(`🚨 ${reasonText} (${warnings}/5)`, "status-danger");
+            advanceMonthAndOpenBreak();
+        }
+    }
+
+    let principalStep = 0;
+    let principalFailed = false;
+    let activePrincipalQuestions = [];
+
+    function openPrincipalOffice(reasonText) {
+        isPlaying = false;
+        gamePhase = 'paused';
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+
+        principalStep = 0;
+        principalFailed = false;
+        activePrincipalQuestions = [...principalQuestions].sort(() => Math.random() - 0.5).slice(0, 2);
+        document.getElementById('principal-intro').innerText = reasonText;
+        renderPrincipalQuestion();
+        showModal(principalModal);
+    }
+
+    function renderPrincipalQuestion() {
+        const qObj = activePrincipalQuestions[principalStep];
+        document.getElementById('principal-step').innerText = `${principalStep + 1} / ${activePrincipalQuestions.length}. KÉRDÉS`;
+        document.getElementById('principal-question').innerText = qObj.q;
+
+        const answersBox = document.getElementById('principal-answers');
+        answersBox.innerHTML = '';
+
+        const shuffledOptions = [...qObj.options].sort(() => Math.random() - 0.5);
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'excuse-btn';
+            btn.type = 'button';
+            btn.innerText = opt.text;
+            btn.addEventListener('click', () => {
+                if (!opt.ok) principalFailed = true;
+                principalStep++;
+                if (principalStep >= activePrincipalQuestions.length || principalFailed) {
+                    finishPrincipalOffice();
+                } else {
+                    renderPrincipalQuestion();
+                }
+            });
+            answersBox.appendChild(btn);
+        });
+    }
+
+    function finishPrincipalOffice() {
+        if (principalFailed) {
+            addScore(-100);
+            recordGrade(selectedSubjectKey, 1);
+            playLoseSound();
+
+            if (grade >= 9) {
+                showModal(null);
+                openExpulsionScreen();
+                return;
+            }
+            warnings = 0;
+            monthIndex = 0;
+            saveGame(true);
+            updateHUD();
+            setBannerMessage("🚨 Elrontottad az igazgatói kérdést! -100 pt, visszakerültél 8. osztály szeptemberére.", "status-danger");
+            showModal(startModal);
+            document.getElementById('start-modal-title').innerText = "⚠️ 8. osztály • Szeptember (Újrakezdés)";
+            document.getElementById('start-modal-desc').innerText = "Az igazgató figyelmeztetett (-100 pt) és visszaállította az évet 8. osztály szeptemberére.";
+            return;
+        }
+
+        warnings = 0;
+        stats.principalSurvived++;
+        checkTrophies();
+        updateHUD();
+        playWinSound();
+        setBannerMessage("😮‍💨 Sikeresen válaszoltál az igazgatónak! Figyelmeztetések törölve (0/5).", "status-safe");
+        advanceMonthAndOpenBreak();
+    }
+
+    function openExpulsionScreen() {
+        warnings = 0;
+        const avg = calculateGPA();
+        document.getElementById('admission-avg').innerText = avg.toFixed(2);
+        document.getElementById('admission-desc').innerHTML =
+            `🚨 <strong>KIRÚGTAK!</strong> 5/5 figyelmeztetés után az igazgatói kérdést sem sikerült jól megválaszolnod a(z) <strong>${currentSchool.name}</strong> intézményben (-100 pt)! Válassz egy másik középiskolát:`;
+
+        const list = document.getElementById('highschool-list');
+        list.innerHTML = '';
+
+        highSchools.forEach(hs => {
+            const isSameSchool = hs.id === currentSchool.id;
+            const btn = document.createElement('button');
+            btn.className = 'excuse-btn';
+            btn.type = 'button';
+            btn.disabled = isSameSchool;
+            btn.style.opacity = isSameSchool ? '0.45' : '1';
+            btn.innerHTML = `🏫 ${hs.name}<br><small style="color:#cbd5e1;">${isSameSchool ? '❌ Innen rúgtak ki!' : hs.desc}</small>`;
+            btn.addEventListener('click', () => {
+                currentSchool = hs;
+                updateHUD();
+                playWinSound();
+                openBreakModal();
+            });
+            list.appendChild(btn);
+        });
+
+        showModal(admissionModal);
+    }
+
+    // =========================================================================
+    // 14. TANÓRAI FŐ CIKLUS & PUSKA TOVÁBBADÁSA
+    // =========================================================================
+    function updateTeacherBanner() {
+        if (teacherState === 'back') {
+            teacherTargetX = 240 + (Math.random() * 90 - 45);
+            teacherTargetY = 86;
+            setBannerMessage("✍️ A táblára ír... (Biztonságos)", "status-safe");
+        } else if (teacherState === 'phone') {
+            teacherTargetX = 395;
+            teacherTargetY = 86;
+            setBannerMessage("📱 A telefonját nézi... (Szabad!)", "status-phone");
+        } else if (teacherState === 'warning') {
+            if (inventory.coughPass || classmates.some(m => m.loyal || m.isCrush)) {
+                triggerMorseSignal("🖊️ *Katt-katt* Vigyázz, fordul!");
+                setBannerMessage("🗣️ *Köhögés & kattintás!* Megállt a tanár...", "status-warning");
+            } else {
+                setBannerMessage("🤔 Megállt az írással... VIGYÁZZ!", "status-warning");
+            }
+            playWarningSound();
+        } else if (teacherState === 'watching') {
+            teacherTargetX = 240;
+            teacherTargetY = 86;
+            setBannerMessage("👁️ AZ OSZTÁLYT PÁSZTÁZZA!", "status-danger");
+        } else if (teacherState === 'patrol') {
+            teacherTargetX = 95 + Math.random() * 290;
+            teacherTargetY = 135 + Math.random() * 75;
+            setBannerMessage("🚶 A PADSOROK KÖZÖTT JÁRŐRÖZIK!", "status-danger");
+        }
+    }
+
+    function gameLoop() {
+        if (!isPlaying || gamePhase === 'paused') return;
+        frameCount++;
+        const subj = subjectsData[selectedSubjectKey];
+        const diff = difficulties[selectedDiffKey];
+        const seat = seatOptions[selectedSeatKey];
+
+        if (eraserCooldown > 0) {
+            eraserCooldown = Math.max(0, eraserCooldown - 0.05);
+            updateActionButtonsUI();
+        }
+        if (interrogationCooldown > 0) interrogationCooldown--;
+        if (randomEventTimer > 0) {
+            randomEventTimer--;
+            if (randomEventTimer <= 0) activeRandomEvent = null;
+        }
+
+        if (gamePhase === 'writing') {
+            cheatPullAnim = isCheatHeld ? Math.min(1, cheatPullAnim + 0.25) : Math.max(0, cheatPullAnim - 0.3);
+        } else if (gamePhase === 'passing') {
+            cheatPullAnim = 1;
+        } else {
+            cheatPullAnim = 0;
+        }
+
+        const moveSpeed = teacherState === 'patrol' ? (diff.patrolSpeed || 0.085) : 0.12;
+        teacherX += (teacherTargetX - teacherX) * moveSpeed;
+        teacherY += (teacherTargetY - teacherY) * moveSpeed;
+        scanAngle = Math.sin(frameCount * 0.14) * 0.45;
+
+        particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= 0.04; });
+        particles = particles.filter(p => p.life > 0);
+
+        weatherParticles.forEach(wp => {
+            wp.y += wp.speed;
+            wp.x += wp.drift;
+            if (wp.y > 70) { wp.y = 4; wp.x = Math.random() * 480; }
+        });
+
+        if (eraserAnim) {
+            eraserAnim.t += 0.14;
+            if (eraserAnim.t >= 1) {
+                spawnParticles(eraserAnim.targetX, eraserAnim.targetY, "#fbbf24", 12);
+                eraserAnim = null;
+            }
+        }
+
+        if (paperThrowAnim) {
+            paperThrowAnim.t += 0.1;
+            if (paperThrowAnim.t >= 1) {
+                const mate = paperThrowAnim.targetMate;
+                paperThrowAnim = null;
+
+                if (teacherState === 'watching' || teacherState === 'patrol') {
+                    if (tryCrushSaveFromCatch("Átadáskori lebukás", -150, false)) return;
+                    recordGrade(selectedSubjectKey, 1);
+                    handleCaughtIncident(`A tanár elkapta a levegőben a puskát, amit ${mate.name} padjára dobtál (-150 pt, +1 figyelmeztetés)!`, -150);
+                    return;
+                }
+
+                const betrayChance = reputationPath === 'troublemaker' ? 0.65 : 1.0;
+                if (mate.isSnitch && !mate.bribed && !mate.isCrush && Math.random() < betrayChance) {
+                    mate.snitching = true;
+                    drawClassroom();
+                    isPlaying = false;
+                    clearInterval(gameLoopInterval);
+                    clearInterval(timerInterval);
+                    recordGrade(selectedSubjectKey, 1);
+                    setTimeout(() => {
+                        if (tryCrushSaveFromCatch("Stréber árulása", -150, false)) return;
+                        handleCaughtIncident(`ÁRULÁS! ${mate.name} egy stréber volt, és beárult (-150 pt, +1 figyelmeztetés)!`, -150);
+                    }, 800);
+                    return;
+                }
+
+                mate.loyal = true;
+                stats.cheatsPassed++;
+                const repPassMult = reputationPath === 'hero' ? 1.30 : 1.0;
+                spawnParticles(mate.x + mate.w / 2, mate.y, "#34d399", 18);
+                completeLessonWin(Math.round(diff.passPts * repPassMult));
+                return;
+            }
+        }
+
+        stateTimer--;
+        if (stateTimer <= 0) {
+            const isHighSchool = grade >= 9;
+            if (teacherState === 'back' || teacherState === 'phone' || teacherState === 'distracted') {
+                if (teacherState === 'back' && Math.random() < subj.phoneChance) {
+                    teacherState = 'phone';
+                    stateTimer = Math.floor(Math.random() * 30) + 22;
+                } else {
+                    teacherState = 'warning';
+                    const watchBonus = inventory.smartWatch ? 14 : 0;
+                    const coffeeBonus = activeCoffeeBuff ? 10 : 0;
+                    stateTimer = Math.max(8, (isHighSchool ? 15 : 20) + watchBonus + coffeeBonus + currentMood.warnBonus);
+                }
+            } else if (teacherState === 'warning') {
+                if (diff.patrol && Math.random() < (selectedDiffKey === 'impossible' ? 0.72 : 0.48)) {
+                    teacherState = 'patrol';
+                    stateTimer = Math.floor(Math.random() * 40) + 30;
+                } else {
+                    teacherState = 'watching';
+                    stateTimer = Math.floor(Math.random() * 35) + 22;
+                }
+            } else {
+                teacherState = 'back';
+                stateTimer = Math.floor(Math.random() * 40) + 22;
+                if (currentMood.snapReverse && Math.random() < 0.25) {
+                    teacherState = 'watching';
+                    stateTimer = 24;
+                    showEventToast("⚡ A kávéfüggő tanár azonnal visszafordult!");
+                }
+            }
+            updateTeacherBanner();
+        }
+
+        if (gamePhase === 'writing') {
+            if (isAlibiHeld) {
+                const alibiSpeed = 1.65 * (reputationPath === 'troublemaker' ? 1.1 : 1.0);
+                alibi = Math.min(100, alibi + alibiSpeed);
+                suspicion = Math.max(0, suspicion - 0.55);
+                stamina = Math.min(100, stamina + 0.4);
+            } else {
+                alibi = Math.max(0, alibi - 0.35);
+            }
+
+            let speedMult = subj.speedMod * (currentDailyModifier.speedMult || 1.0);
+            speedMult *= (1 + (skills.eagleEye || 0) * 0.08);
+            if (inventory.hasPhone) speedMult *= 1.28;
+            if (inventory.invisibleInk) speedMult *= 1.22;
+            if (inventory.luxuryPen) speedMult *= 1.15;
+            if (activeEnergyBuff) speedMult *= 1.32;
+            if (canteenBuff?.speedBonus) speedMult *= (1 + canteenBuff.speedBonus);
+            if (stress > 70) speedMult *= 0.72;
+            if (stamina < 25) speedMult *= 0.75;
+
+            const highSchoolMult = grade >= 9 ? 5.0 : 1.0;
+
+            let stealthMult = diff.suspMult * subj.strictness * currentSchool.strictMult * highSchoolMult * seat.suspMult * currentMood.suspMult * (currentDailyModifier.suspMult || 1.0);
+            stealthMult *= (1 - (skills.pokerFace || 0) * 0.06);
+            if (reputationPath === 'ghost') stealthMult *= 0.80;
+            if (canteenBuff?.suspBonus) stealthMult *= (1 - canteenBuff.suspBonus);
+
+            if (inventory.hasPhone) {
+                const darkFactor = phoneDarkScreen ? 0.42 : 0.6;
+                const silentFactor = phoneSilentMode ? 0.88 : 1.0;
+                stealthMult *= (darkFactor * silentFactor);
+                if (!phoneSilentMode && activeRandomEvent?.effect !== "quiet") {
+                    stealthMult *= currentMood.soundPenalty;
+                }
+            } else if (inventory.penScroll) {
+                stealthMult *= 0.88;
+            }
+            if (inventory.whisperEarpiece) stealthMult *= 0.82;
+            if (inventory.bottleCheat) stealthMult *= 0.85;
+            if (inventory.darkFoil) stealthMult *= 0.88;
+            if (activeRandomEvent?.effect === "stealth") stealthMult *= 0.7;
+
+            if (isCheatHeld || cheatPullAnim > 0.25) {
+                if (isCheatHeld) {
+                    progress += 0.62 * speedMult;
+                    const stressGain = 0.42 * (1 - (skills.ironNerves || 0) * 0.10);
+                    const staminaLoss = 0.34 * (1 - (skills.quickHand || 0) * 0.06);
+                    stress = Math.min(100, stress + stressGain);
+                    stamina = Math.max(0, stamina - staminaLoss);
+                    if (frameCount % 4 === 0) {
+                        playScribbleSound();
+                        spawnParticles(240 + (Math.random() - 0.5) * 30, 250, "#38bdf8", 2);
+                    }
+                }
+
+                if (teacherState === 'watching' || teacherState === 'patrol') {
+                    suspicion += 4.2 * stealthMult;
+                } else if (teacherState === 'warning') {
+                    suspicion += 0.9 * stealthMult;
+                } else if (teacherState === 'phone' || teacherState === 'distracted') {
+                    suspicion = Math.max(0, suspicion - 0.5);
+                } else {
+                    suspicion += (grade >= 9 ? 0.15 : 0);
+                }
+            } else {
+                suspicion = Math.max(0, suspicion - 0.65);
+                stress = Math.max(0, stress - 0.35);
+                if (!isAlibiHeld) stamina = Math.min(100, stamina + 0.55);
+            }
+
+            [25, 50, 75].forEach(cp => {
+                if (progress >= cp && !triggeredCheckpoints.has(cp)) {
+                    triggeredCheckpoints.add(cp);
+                    refreshQuestionCardText();
+                    if (Math.random() < 0.55) {
+                        triggerSuddenQTE(true, cp);
+                    }
+                }
+            });
+
+            const distToPlayer = Math.hypot(teacherX - 240, teacherY - 265);
+            if (teacherState === 'patrol' && distToPlayer < 100 && isCheatHeld) {
+                suspicion += 8 * stealthMult;
+            }
+
+            if (suspicion > 55 && frameCount % 10 === 0) playHeartbeatSound();
+
+            if (suspicion >= 65 && interrogationCooldown <= 0 && suspicion < 100) {
+                if (alibi >= 80) {
+                    alibi = Math.max(0, alibi - 45);
+                    suspicion = 32;
+                    interrogationCooldown = 110;
+                    stats.alibiDodges++;
+                    checkTrophies();
+                    showEventToast("✍️ Erős Alibi! A tanár gyanakvás nélkül továbbment!");
+                } else {
+                    updateBars();
+                    drawClassroom();
+                    triggerTeacherInterrogation();
+                    return;
+                }
+            }
+
+            if (suspicion >= 100) {
+                if (tryCrushSaveFromCatch("100% gyanakvás", -150, false)) return;
+                recordGrade(selectedSubjectKey, 1);
+                handleCaughtIncident("100%-osan lebuktál puskázás közben! (-150 pt, +1 figyelmeztetés)", -150);
+                return;
+            }
+
+            if (progress >= 100) {
+                progress = 100;
+                enterPassingPhase();
+            }
+        }
+
+        updateBars();
+        drawClassroom();
+    }
+
+    function enterPassingPhase() {
+        gamePhase = 'passing';
+        releaseCheatHold();
+        releaseAlibiHold();
+        cheatPullAnim = 1;
+
+        touchControls.style.display = 'none';
+        phoneStealthBar.classList.remove('visible');
+        passControls.style.display = 'flex';
+
+        const diff = difficulties[selectedDiffKey];
+        infoCard.className = 'pass-mode';
+        cardTitleLeft.innerText = `🤝 4/4 KÉSZ A DOLGOZAT! (+${diff.basePts} PT)`;
+        cardContent.innerText = `Add át a puskát egy megbízható társadnak (+${diff.passPts} pt), vagy add be most!`;
+
+        handInBtn.innerText = `✅ Dolgozat beadása (+${diff.basePts} pt)`;
+
+        classmateButtons.innerHTML = '';
+        classmates.forEach(mate => {
+            const btn = document.createElement('button');
+            btn.className = 'pass-mate-btn';
+            btn.type = 'button';
+            const statusText = (mate.isCrush && mate.isSnitch)
+                ? "💖 Szerelmes stréber – ingyen!"
+                : (mate.isCrush
+                    ? "💖 Szerelmes beléd"
+                    : (mate.isArchRival
+                        ? "😈 Főellenség stréber!"
+                        : (mate.bribed ? "💰 Lefizetve" : (mate.loyal ? "💚 Hűséges társ" : mate.clue))));
+            btn.innerHTML = `<span>🙋 ${mate.name}</span><span class="mate-clue">${statusText}</span>`;
+            btn.addEventListener('click', () => {
+                if (!isPlaying || gamePhase !== 'passing') return;
+                gamePhase = 'throwing';
+                passControls.style.display = 'none';
+                paperThrowAnim = { x: 240, y: 268, targetMate: mate, t: 0 };
+            });
+            classmateButtons.appendChild(btn);
+        });
+    }
+
+    handInBtn.addEventListener('click', () => {
+        if (!isPlaying || gamePhase !== 'passing') return;
+        initAudio();
+        completeLessonWin(0);
+    });
+
+    function updateBars() {
+        progressBar.style.width = Math.min(100, progress) + "%";
+        progressPercent.innerText = Math.floor(Math.min(100, progress)) + "%";
+        const s = Math.min(100, Math.floor(suspicion));
+        alertBar.style.width = s + "%";
+        suspicionText.innerText = `${s}%`;
+        const al = Math.min(100, Math.floor(alibi));
+        alibiBar.style.width = al + "%";
+        alibiText.innerText = `${al}%`;
+        const st = Math.min(100, Math.floor(stress));
+        stressBar.style.width = st + "%";
+        stressText.innerText = `${st}%`;
+        const stam = Math.min(100, Math.floor(stamina));
+        staminaBar.style.width = stam + "%";
+        staminaText.innerText = `${stam}%`;
+    }
+
+    // =========================================================================
+    // 15. 10 EGYEDI TANTEREM, LÁTÓMEZŐ KÚP, LÉPTEK RADAR & SKIN RENDERELÉS
+    // =========================================================================
+    function drawClassroom() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const subj = subjectsData[selectedSubjectKey];
+        const seat = seatOptions[selectedSeatKey];
+        const isHighSchool = grade >= 9;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const floorGrad = ctx.createLinearGradient(0, 72, 0, h);
+        if (isHighSchool) {
+            floorGrad.addColorStop(0, "#334155");
+            floorGrad.addColorStop(1, "#1e293b");
+        } else {
+            floorGrad.addColorStop(0, "#c8b28e");
+            floorGrad.addColorStop(1, "#a88f68");
+        }
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, 72, w, h - 72);
+
+        ctx.strokeStyle = isHighSchool ? "rgba(255,255,255,0.06)" : "rgba(110, 71, 32, 0.15)";
+        ctx.lineWidth = 1;
+        for (let y = 92; y < h; y += (isHighSchool ? 18 : 24)) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = isHighSchool ? "#cbd5e1" : "#e8dec8";
+        ctx.fillRect(0, 0, w, 74);
+        ctx.fillStyle = isHighSchool ? "#475569" : "#8b5a2b";
+        ctx.fillRect(0, 72, w, 4);
+
+        drawSubjectClassroomProps(selectedSubjectKey, isHighSchool);
+
+        if (currentDailyModifier.weather !== "none") {
+            ctx.save();
+            weatherParticles.forEach(wp => {
+                if (currentDailyModifier.weather === "rain") {
+                    ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+                    ctx.beginPath(); ctx.moveTo(wp.x, wp.y); ctx.lineTo(wp.x - 2, wp.y + 8); ctx.stroke();
+                } else if (currentDailyModifier.weather === "snow") {
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+                    ctx.beginPath(); ctx.arc(wp.x, wp.y, 2, 0, Math.PI * 2); ctx.fill();
+                } else if (currentDailyModifier.weather === "petals") {
+                    ctx.fillStyle = "rgba(244, 114, 182, 0.75)";
+                    ctx.beginPath(); ctx.arc(wp.x, wp.y, 2.4, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+            ctx.restore();
+        }
+
+        if (teacherState === 'watching' || teacherState === 'patrol') {
+            ctx.save();
+            ctx.translate(teacherX, teacherY + 6);
+            ctx.rotate(scanAngle);
+            const coneSpread = 155 * (currentMood.coneScale || 1.0) * (seat.coneScale || 1.0);
+            const grad = ctx.createLinearGradient(0, 0, 0, 215);
+            grad.addColorStop(0, "rgba(244, 63, 94, 0.48)");
+            grad.addColorStop(1, "rgba(244, 63, 94, 0.02)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-coneSpread, 215);
+            ctx.lineTo(coneSpread, 215);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        if (teacherState === 'patrol') {
+            const dist = Math.round(Math.hypot(teacherX - 240, teacherY - 265));
+            ctx.save();
+            ctx.fillStyle = "rgba(5, 8, 17, 0.82)";
+            ctx.beginPath();
+            ctx.roundRect(10, 82, 92, 20, 6);
+            ctx.fill();
+            ctx.fillStyle = dist < 120 ? "#fb7185" : "#fbbf24";
+            ctx.font = "bold 9.5px Inter, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`👣 Távolság: ${dist}px`, 16, 95);
+            ctx.restore();
+        }
+
+        classmates.forEach(mate => drawNpcStudentWithFace(mate, selectedSubjectKey, isHighSchool));
+        drawTeacher(teacherX, teacherY, subj);
+
+        if (eraserAnim) {
+            const ex = eraserAnim.x + (eraserAnim.targetX - eraserAnim.x) * eraserAnim.t;
+            const ey = eraserAnim.y + (eraserAnim.targetY - eraserAnim.y) * eraserAnim.t - Math.sin(eraserAnim.t * Math.PI) * 42;
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(ex - 6, ey - 4, 12, 8);
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(ex - 6, ey - 4, 5, 8);
+        }
+
+        if (paperThrowAnim) {
+            const tx = paperThrowAnim.targetMate.x + paperThrowAnim.targetMate.w / 2;
+            const ty = paperThrowAnim.targetMate.y + 14;
+            const px = paperThrowAnim.x + (tx - paperThrowAnim.x) * paperThrowAnim.t;
+            const py = paperThrowAnim.y + (ty - paperThrowAnim.y) * paperThrowAnim.t - Math.sin(paperThrowAnim.t * Math.PI) * 48;
+            ctx.fillStyle = inventory.hasPhone ? "#38bdf8" : "#fefce8";
+            ctx.beginPath();
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        drawPlayerDesk(selectedSubjectKey, isHighSchool);
+
+        particles.forEach(p => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        if (activeRandomEvent?.effect === "stealth" && frameCount % 6 < 2) {
+            ctx.fillStyle = "rgba(9, 13, 22, 0.35)";
+            ctx.fillRect(0, 0, w, h);
+        }
+    }
+
+    function drawSubjectClassroomProps(subjKey, isHighSchool) {
+        const boardX = isHighSchool ? 105 : 120;
+        const boardW = isHighSchool ? 270 : 240;
+        ctx.fillStyle = subjKey === 'info' ? "#0f172a" : "#14532d";
+        ctx.fillRect(boardX, 12, boardW, 54);
+        ctx.strokeStyle = isHighSchool ? "#64748b" : "#78350f";
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(boardX, 12, boardW, 54);
+
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.font = "bold 11px Inter, sans-serif";
+        ctx.textAlign = "center";
+
+        if (subjKey === 'info') {
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillText("INFORMATIKA LABOR", 240, 32);
+            ctx.font = "10px monospace";
+            ctx.fillStyle = "#34d399";
+            ctx.fillText("SELECT * FROM tudas WHERE jegy = 5;", 240, 49);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(16, 18, 36, 52);
+            ctx.fillStyle = "#10b981";
+            ctx.fillRect(22, 26, 7, 4);
+            ctx.fillRect(22, 36, 7, 4);
+        } else if (subjKey === 'biosz') {
+            ctx.fillText("BIOLÓGIA TEREM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillText("Fotoszintézis & Sejtosztódás", 240, 49);
+            ctx.font = "30px sans-serif";
+            ctx.fillText("💀", 42, 54);
+            ctx.fillText("🔬", 438, 54);
+        } else if (subjKey === 'matek') {
+            ctx.fillText("MATEMATIKA TEREM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillText("a² + b² = c²   |   V = 4r³π / 3", 240, 49);
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            ctx.moveTo(42, 22); ctx.lineTo(22, 62); ctx.lineTo(62, 62); ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(436, 46, 16, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (subjKey === 'kemia') {
+            ctx.fillStyle = "#f472b6";
+            ctx.fillText("KÉMIA LABORATÓRIUM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("HCl + NaOH → NaCl + H₂O", 240, 49);
+            ctx.fillStyle = "#3b82f6";
+            ctx.fillRect(18, 18, 62, 42);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("🧪", 436, 54);
+        } else if (subjKey === 'fizika') {
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillText("FIZIKA ELŐADÓ", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("F = m · a   |   U = R · I   |   E = mc²", 240, 49);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("🧲", 42, 54);
+            ctx.fillText("⚡", 436, 54);
+        } else if (subjKey === 'technika') {
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillText("TECHNIKA MŰHELY", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("Műszaki rajz & Fogaskerék-áttétel", 240, 49);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("⚙️", 42, 54);
+            ctx.fillText("🛠️", 436, 54);
+        } else if (subjKey === 'irodalom') {
+            ctx.fillStyle = "#e879f9";
+            ctx.fillText("IRODALOM TEREM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("Arany János • Petőfi • Epika & Líra", 240, 49);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("📚", 42, 54);
+            ctx.fillText("🪶", 436, 54);
+        } else if (subjKey === 'foldrajz') {
+            ctx.fillStyle = "#34d399";
+            ctx.fillText("FÖLDRAJZ TEREM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("Földkéreg • Kékes (1014 m)", 240, 49);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("🌍", 42, 54);
+            ctx.fillText("🧭", 436, 54);
+        } else if (subjKey === 'angol') {
+            ctx.fillStyle = "#60a5fa";
+            ctx.fillText("ENGLISH CLASSROOM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("Have / Has + Past Participle", 240, 49);
+            ctx.font = "28px sans-serif";
+            ctx.fillText("🇬🇧", 42, 54);
+            ctx.fillText("🗽", 436, 54);
+        } else {
+            ctx.fillText("TÖRTÉNELEM TEREM", 240, 32);
+            ctx.font = "10px Inter, sans-serif";
+            ctx.fillText("1526 • 1848 • 1956", 240, 49);
+            ctx.font = "26px sans-serif";
+            ctx.fillText("🗺️", 42, 54);
+            ctx.fillText("🗿", 436, 54);
+        }
+
+        ctx.fillStyle = isHighSchool ? "#475569" : "#78350f";
+        ctx.fillRect(374, 84, 92, 36);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(374, 84, 92, 36);
+    }
+
+    function drawNpcStudentWithFace(mate, subjKey, isHighSchool) {
+        const x = mate.x, y = mate.y, w = mate.w, h = mate.h, sc = mate.scale || 1.0;
+
+        ctx.fillStyle = isHighSchool ? "#64748b" : "#b5835a";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = isHighSchool ? "#334155" : "#6e4720";
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(x, y, w, h);
+
+        if (subjKey === 'info') {
+            const mw = 28 * sc, mh = 17 * sc;
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(x + (w - mw) / 2, y - 8 * sc, mw, mh);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(x + (w - mw) / 2 + 2.5, y - 8 * sc + 2, mw - 5, mh - 5);
+        } else {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(x + (w - 22 * sc) / 2, y + 5, 22 * sc, 15 * sc);
+        }
+
+        const sx = x + w / 2, sy = y + h + 5 * sc, headR = 12 * sc;
+        ctx.fillStyle = mate.shirt;
+        ctx.beginPath();
+        ctx.roundRect(sx - 15 * sc, sy - 2, 30 * sc, 16 * sc, 7);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffdbac";
+        ctx.beginPath();
+        ctx.arc(sx, sy - 10 * sc, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = mate.hair;
+        ctx.beginPath();
+        ctx.arc(sx, sy - 14 * sc, headR, Math.PI, 0);
+        ctx.fill();
+
+        if (mate.isSnitch && !mate.bribed) {
+            ctx.strokeStyle = mate.isArchRival ? "#f43f5e" : "#0f172a";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(sx - 7 * sc, sy - 13 * sc, 5.5 * sc, 4.5 * sc);
+            ctx.strokeRect(sx + 1.5 * sc, sy - 13 * sc, 5.5 * sc, 4.5 * sc);
+            ctx.strokeStyle = "#e11d48";
+            ctx.beginPath();
+            ctx.arc(sx, sy - 5.5 * sc, 3.8 * sc, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = "#000";
+            ctx.beginPath();
+            ctx.arc(sx - 3.8 * sc, sy - 11 * sc, 1.7 * sc, 0, Math.PI * 2);
+            ctx.arc(sx + 3.8 * sc, sy - 11 * sc, 1.7 * sc, 0, Math.PI * 2);
+            ctx.fill();
+            if (mate.bribed || mate.loyal) {
+                ctx.strokeStyle = "#10b981";
+                ctx.beginPath();
+                ctx.arc(sx, sy - 5.5 * sc, 3.2 * sc, 0, Math.PI);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = "#38bdf8";
+                ctx.beginPath();
+                ctx.arc(sx + 9 * sc, sy - 11 * sc, 2 * sc, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        if (isHighSchool && mate.isCrush) {
+            ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+            ctx.beginPath();
+            ctx.arc(sx - 7 * sc, sy - 7.5 * sc, 2.2 * sc, 0, Math.PI * 2);
+            ctx.arc(sx + 7 * sc, sy - 7.5 * sc, 2.2 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            const heartFloat = Math.sin(frameCount * 0.12 + mate.id) * 2.5;
+            ctx.fillStyle = "#fb7185";
+            ctx.font = `bold ${Math.max(9, Math.round(11 * sc))}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText("💖", sx + 14 * sc, y - 16 * sc + heartFloat);
+        }
+
+        const pillBg = mate.snitching ? "#e11d48" : (mate.isArchRival ? "#7f1d1d" : (mate.isCrush ? "rgba(190, 24, 93, 0.9)" : "rgba(9, 13, 22, 0.85)"));
+        ctx.fillStyle = pillBg;
+        ctx.beginPath();
+        ctx.roundRect(sx - 25 * sc, y - 20 * sc, 50 * sc, 12 * sc, 4);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `bold ${Math.max(8, Math.round(9 * sc))}px Inter, sans-serif`;
+        ctx.textAlign = "center";
+        const badgeLabel = mate.snitching ? "ÁRULÓ!" : (mate.isArchRival ? `😈 ${mate.name}` : mate.name);
+        ctx.fillText(badgeLabel, sx, y - 11 * sc);
+    }
+
+    function drawTeacher(x, y, subj) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = subj.shirtColor;
+        ctx.beginPath();
+        ctx.roundRect(-18, -4, 36, 24, 9);
+        ctx.fill();
+        ctx.fillStyle = "#ffdbac";
+        ctx.beginPath();
+        ctx.arc(0, -13, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = subj.hairColor;
+        ctx.beginPath();
+        ctx.arc(0, teacherState === 'back' ? -14 : -17, 13.5, teacherState === 'back' ? 0 : Math.PI, teacherState === 'back' ? Math.PI * 2 : 0);
+        ctx.fill();
+        if (teacherState !== 'back') {
+            ctx.fillStyle = "#000";
+            ctx.beginPath();
+            ctx.arc(-4, -12, 2, 0, Math.PI * 2);
+            ctx.arc(4, -12, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawPlayerDesk(subjKey, isHighSchool) {
+        const deskX = 120, deskY = 238, deskW = 240, deskH = 50;
+
+        const cheatY = deskY + 24 + (cheatPullAnim * 22);
+        ctx.save();
+        ctx.translate(240, cheatY);
+        if (inventory.hasPhone) {
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(-12, -14, 24, 32);
+            ctx.fillStyle = phoneDarkScreen ? "#090d16" : "#38bdf8";
+            ctx.fillRect(-9, -11, 18, 25);
+        } else {
+            ctx.fillStyle = "#fefce8";
+            ctx.fillRect(-32, -12, 64, 24);
+            ctx.strokeStyle = "#64748b";
+            ctx.strokeRect(-32, -12, 64, 24);
+        }
+        ctx.restore();
+
+        let deskColor = isHighSchool ? "#64748b" : "#c89666";
+        let deskBorder = isHighSchool ? "#334155" : "#6e4720";
+        if (equippedDeskSkin === "desk_mahogany") { deskColor = "#7f1d1d"; deskBorder = "#450a0a"; }
+        if (equippedDeskSkin === "desk_neon") { deskColor = "#1e1b4b"; deskBorder = "#38bdf8"; }
+        if (equippedDeskSkin === "desk_marble") { deskColor = "#e2e8f0"; deskBorder = "#94a3b8"; }
+
+        ctx.fillStyle = deskColor;
+        ctx.fillRect(deskX, deskY, deskW, deskH);
+        ctx.strokeStyle = deskBorder;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(deskX, deskY, deskW, deskH);
+
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(142, deskY - 12, 16, 22);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(145, deskY - 9, 10, 14);
+        ctx.font = "9px sans-serif";
+        ctx.fillText("💧", 150, deskY + 6);
+
+        if (inventory.erasers > 0) {
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(284, deskY - 4, 18, 10);
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(284, deskY - 4, 6, 10);
+        }
+
+        if (subjKey === 'info') {
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(166, deskY - 12, 36, 20);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(169, deskY - 9, 30, 14);
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(212, deskY + 9, 50, 33);
+        ctx.fillStyle = "#0284c7";
+        const lines = Math.floor((progress / 100) * 5);
+        for (let i = 0; i < lines; i++) ctx.fillRect(217, deskY + 14 + i * 5, 38, 2);
+
+        const px = 240, leanY = 302 + (cheatPullAnim * 5);
+        let hoodieColor = "#f97316";
+        if (equippedHoodie === "hoodie_cyber") hoodieColor = "#06b6d4";
+        if (equippedHoodie === "hoodie_pink") hoodieColor = "#ec4899";
+        if (equippedHoodie === "hoodie_gold") hoodieColor = "#eab308";
+
+        ctx.fillStyle = hoodieColor;
+        ctx.beginPath();
+        ctx.roundRect(px - 26, leanY - 5, 52, 30, 12);
+        ctx.fill();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(px, leanY - 13, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 10.5px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("TE", px, leanY + 14);
+    }
+
+    // =========================================================================
+    // 16. 90 MÁSODPERCES (1:30) SZÜNET MODAL
+    // =========================================================================
+    let breakTimeLeft = BREAK_DURATION_SECONDS;
+
+    function formatBreakTimerText(seconds) {
+        const safeSec = Math.max(0, Number(seconds) || 0);
+        const mins = Math.floor(safeSec / 60);
+        const remSec = safeSec % 60;
+        const mmss = `${mins}:${String(remSec).padStart(2, '0')}`;
+        return `${mmss} (${safeSec} mp)`;
+    }
+
+    function advanceMonthAndOpenBreak() {
+        isPlaying = false;
+        clearInterval(gameLoopInterval);
+        clearInterval(timerInterval);
+        clearInterval(qteInterval);
+        qteBox.className = 'qte-box';
+
+        monthIndex++;
+        rollDailyModifier();
+        saveGame(true);
+
+        if (grade === 8 && monthIndex === 4) {
+            openHighSchoolAdmission();
+            return;
+        }
+
+        if (monthIndex >= 10) {
+            openEndOfYearReportCard();
+            return;
+        }
+
+        openBreakModal();
+    }
+
+    function openBreakModal() {
+        clearInterval(breakTimerInterval);
+        gamePhase = 'break';
+        breakTimeLeft = BREAK_DURATION_SECONDS;
+        document.getElementById('break-timer').innerText = formatBreakTimerText(breakTimeLeft);
+        document.getElementById('break-score').innerText = score;
+        document.getElementById('break-warnings').innerText = `${warnings}/5`;
+        document.getElementById('break-pop').innerText = `${popularity}%`;
+
+        generateClassmates();
+        renderShopItems();
+        renderCanteenItems();
+        renderSkillsPanel();
+        renderBribeList();
+        renderReputationPanel();
+        renderStyleCustomizer();
+
+        switchBreakTab('shop');
+        showModal(breakModal);
+        saveGame(true);
+
+        breakTimerInterval = setInterval(() => {
+            breakTimeLeft--;
+            document.getElementById('break-timer').innerText = formatBreakTimerText(breakTimeLeft);
+            if (breakTimeLeft <= 0) finishBreakAndPrepareLesson();
+        }, 1000);
+    }
+
+    function switchBreakTab(tabName) {
+        const map = {
+            shop: { btn: 'tab-shop-btn', panel: 'shop-panel' },
+            canteen: { btn: 'tab-canteen-btn', panel: 'canteen-panel' },
+            skills: { btn: 'tab-skills-btn', panel: 'skills-panel' },
+            bribe: { btn: 'tab-bribe-btn', panel: 'bribe-panel' },
+            rep: { btn: 'tab-rep-btn', panel: 'rep-panel' },
+            style: { btn: 'tab-style-btn', panel: 'style-panel' }
+        };
+        Object.keys(map).forEach(k => {
+            document.getElementById(map[k].btn).classList.toggle('active', k === tabName);
+            document.getElementById(map[k].panel).style.display = k === tabName ? 'flex' : 'none';
+        });
+    }
+
+    document.getElementById('tab-shop-btn').addEventListener('click', () => switchBreakTab('shop'));
+    document.getElementById('tab-canteen-btn').addEventListener('click', () => switchBreakTab('canteen'));
+    document.getElementById('tab-skills-btn').addEventListener('click', () => switchBreakTab('skills'));
+    document.getElementById('tab-bribe-btn').addEventListener('click', () => switchBreakTab('bribe'));
+    document.getElementById('tab-rep-btn').addEventListener('click', () => switchBreakTab('rep'));
+    document.getElementById('tab-style-btn').addEventListener('click', () => switchBreakTab('style'));
+
+    function finishBreakAndPrepareLesson() {
+        clearInterval(breakTimerInterval);
+        gamePhase = 'menu';
+        const monthName = schoolMonths[monthIndex] || "Következő hónap";
+        document.getElementById('start-modal-title').innerText = `🎒 ${grade}. osztály • ${monthName}`;
+        document.getElementById('start-modal-desc').innerText = grade >= 9
+            ? `Középiskolai nagyterem (${currentSchool.name}) – 8 diák, 4 szakaszos dolgozat és szerelmes lányok!`
+            : "Válaszd ki a következő 4 szakaszos tanóra tantárgyát, üléshelyét és nehézségét!";
+        document.getElementById('start-lesson-btn').innerText = `Tanóra Indítása (${monthName})`;
+        saveGame(true);
+        updateHUD();
+        showModal(startModal);
+    }
+
+    document.getElementById('skip-break-btn').addEventListener('click', () => {
+        initAudio();
+        finishBreakAndPrepareLesson();
+    });
+
+    function renderShopItems() {
+        const panel = document.getElementById('shop-panel');
+        panel.innerHTML = '';
+        const mult = getShopDiscountMultiplier();
+
+        const shopCatalog = [
+            { name: "1. ✏️ Radír (+1 db, végtelen)", desc: `Készlet: ${inventory.erasers} db • Eltereli a tanárt (5 mp cooldown)`, baseCost: 1000, owned: false, buy: () => { inventory.erasers++; } },
+            { name: "2. 📱 Mobiltelefon puska", desc: "+28% sebesség, Sötét & Néma mód + 20 mp WC-s puskázás!", baseCost: 2750, owned: inventory.hasPhone, buy: () => { inventory.hasPhone = true; } },
+            { name: "3. ⚡ Energiaital", desc: `Készlet: ${inventory.energyDrinks} db • +32% írási sebesség`, baseCost: 600, owned: false, buy: () => { inventory.energyDrinks++; } },
+            { name: "4. 🎧 Suttogó fülhallgató", desc: "Állandó -18% gyanakvás-növekedés", baseCost: 1400, owned: inventory.whisperEarpiece, buy: () => { inventory.whisperEarpiece = true; } },
+            { name: "5. ☕ Kávé a tanárnak", desc: `Készlet: ${inventory.teacherCoffee} db • Lassabban fordul meg a tanár`, baseCost: 900, owned: false, buy: () => { inventory.teacherCoffee++; } },
+            { name: "6. 🏥 Hamis orvosi igazolás", desc: `Azonnal töröl 1 figyelmeztetést (${warnings}/5)`, baseCost: 1500, owned: warnings === 0, ownedText: "0/5 figyelm.", buy: () => { warnings = Math.max(0, warnings - 1); updateHUD(); } },
+            { name: "7. ⌚ Puskázó okosóra", desc: "Előre jelez (+0.7 mp), mielőtt a tanár megfordul", baseCost: 2100, owned: inventory.smartWatch, buy: () => { inventory.smartWatch = true; } },
+            { name: "8. 🖋️ Láthatatlan UV toll", desc: "Állandó +22% dolgozathaladás minden órán", baseCost: 1250, owned: inventory.invisibleInk, buy: () => { inventory.invisibleInk = true; } },
+            { name: "9. 🗣️ Köhögés-jelző barát bérlet", desc: "Társaid mindig jeleznek, mielőtt a tanár megfordul", baseCost: 1600, owned: inventory.coughPass, buy: () => { inventory.coughPass = true; } },
+            { name: "10. 🍬 Rágógumi (stresszoldó)", desc: `Készlet: ${inventory.chewingGum} db • -60% stressz óra közben`, baseCost: 450, owned: false, buy: () => { inventory.chewingGum++; } },
+            { name: "11. 📄 Hamis szülői igazolás", desc: `Egyszerre 2 figyelmeztetést töröl (${warnings}/5)`, baseCost: 2400, owned: warnings === 0, ownedText: "0/5 figyelm.", buy: () => { warnings = Math.max(0, warnings - 2); updateHUD(); } },
+            { name: "12. 🧴 Álcázott kulacs puska", desc: "Állandó -15% gyanakvás-növekedés", baseCost: 1350, owned: inventory.bottleCheat, buy: () => { inventory.bottleCheat = true; } },
+            { name: "13. 📦 Plusz radír csomag (+3 db)", desc: "Kedvezményes 3 darabos radír készlet", baseCost: 2500, owned: false, buy: () => { inventory.erasers += 3; } },
+            { name: "14. 🕶️ Betekintésgátló fólia", desc: "Állandó -12% gyanakvás-növekedés", baseCost: 1100, owned: inventory.darkFoil, buy: () => { inventory.darkFoil = true; } },
+            { name: "15. 🖊️ Tollba rejtett tekercs", desc: "Állandó -12% gyanakvás alap puskánál", baseCost: 950, owned: inventory.penScroll, buy: () => { inventory.penScroll = true; } },
+            { name: "16. 💨 Bűzbomba (vészmenekülés)", desc: `Készlet: ${inventory.smokeBombs} db • Órán 0%-ra viszi a gyanút!`, baseCost: 1450, owned: false, buy: () => { inventory.smokeBombs++; } },
+            { name: "17. 🍀 Szerencsehozó kabala", desc: "+12% sikerességi esély minden tanári kifogásnál", baseCost: 1300, owned: inventory.luckyCharm, buy: () => { inventory.luckyCharm = true; } },
+            { name: "18. 🌸 Prémium parfüm", desc: "+15% esély a szerelmes lányokra és +10% népszerűség", baseCost: 1200, owned: inventory.perfume, buy: () => { inventory.perfume = true; addPopularity(10); } },
+            { name: "19. ✒️ Arany töltőtoll", desc: "Állandó +15% gyorsabb dolgozatírás", baseCost: 1550, owned: inventory.luxuryPen, buy: () => { inventory.luxuryPen = true; } }
+        ];
+
+        shopCatalog.forEach(item => {
+            const cost = Math.round(item.baseCost * mult);
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.innerHTML = `<div class="shop-item-info"><strong>${item.name}</strong><span>${item.desc}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+
+            if (item.owned) {
+                btn.disabled = true;
+                btn.innerText = item.ownedText || "Megvéve ✓";
+            } else {
+                btn.disabled = score < cost;
+                btn.innerText = `${cost} pt`;
+                btn.addEventListener('click', () => {
+                    if (score < cost) return;
+                    initAudio();
+                    addScore(-cost);
+                    item.buy();
+                    playBuySound();
+                    saveGame(true);
+                    document.getElementById('break-score').innerText = score;
+                    document.getElementById('break-warnings').innerText = `${warnings}/5`;
+                    renderShopItems();
+                });
+            }
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderCanteenItems() {
+        const panel = document.getElementById('canteen-panel');
+        panel.innerHTML = '';
+        const snacks = [
+            { name: "🥐 Kakaós csiga", desc: "+15% írási sebesség a következő órán", cost: 350, buff: { name: "Kakaós csiga", speedBonus: 0.15, suspBonus: 0 } },
+            { name: "🥪 Melegszendvics", desc: "+20% írási sebesség és -10% gyanakvás", cost: 550, buff: { name: "Melegszendvics", speedBonus: 0.20, suspBonus: 0.10 } },
+            { name: "☕ Dupla eszpresszó", desc: "+30% sebesség a következő órán", cost: 650, buff: { name: "Eszpresszó", speedBonus: 0.30, suspBonus: 0 } },
+            { name: "🍫 Csokoládé szelet", desc: "-18% gyanakvás-növekedés a következő órán", cost: 450, buff: { name: "Csokoládé", speedBonus: 0, suspBonus: 0.18 } }
+        ];
+
+        snacks.forEach(sn => {
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.innerHTML = `<div class="shop-item-info"><strong>${sn.name}</strong><span>${sn.desc}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+            const isSelected = canteenBuff?.name === sn.buff.name;
+            btn.disabled = isSelected || score < sn.cost;
+            btn.innerText = isSelected ? "Elfogyasztva ✓" : `${sn.cost} pt`;
+            btn.addEventListener('click', () => {
+                if (score < sn.cost) return;
+                initAudio();
+                addScore(-sn.cost);
+                canteenBuff = sn.buff;
+                playBuySound();
+                saveGame(true);
+                document.getElementById('break-score').innerText = score;
+                renderCanteenItems();
+            });
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderSkillsPanel() {
+        const panel = document.getElementById('skills-panel');
+        panel.innerHTML = '';
+        const skillList = [
+            { key: "eagleEye", name: "👁️ Sas-szem", desc: "+8% puskaolvasási sebesség szintenként" },
+            { key: "quickHand", name: "⚡ Villámkéz", desc: "-6% fókusz-fáradás szintenként" },
+            { key: "pokerFace", name: "🎭 Pókerarc", desc: "-6% gyanakvás-növekedés szintenként" },
+            { key: "charm", name: "💖 Sárm", desc: "+8% középiskolai szerelem esély & +5% kifogás siker" },
+            { key: "ironNerves", name: "🧠 Idegek acélból", desc: "-10% stressz-növekedés szintenként" }
+        ];
+
+        skillList.forEach(sk => {
+            const lvl = skills[sk.key] || 0;
+            const cost = 500 + lvl * 450;
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.innerHTML = `<div class="shop-item-info"><strong>${sk.name} (Szint: ${lvl}/5)</strong><span>${sk.desc}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+            if (lvl >= 5) {
+                btn.disabled = true;
+                btn.innerText = "MAX (5/5)";
+            } else {
+                btn.disabled = score < cost;
+                btn.innerText = `Fejlesztés (${cost} pt)`;
+                btn.addEventListener('click', () => {
+                    if (score < cost) return;
+                    initAudio();
+                    addScore(-cost);
+                    skills[sk.key]++;
+                    checkTrophies();
+                    playBuySound();
+                    saveGame(true);
+                    document.getElementById('break-score').innerText = score;
+                    renderSkillsPanel();
+                });
+            }
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderBribeList() {
+        const panel = document.getElementById('bribe-panel');
+        panel.innerHTML = '';
+
+        classmates.forEach(mate => {
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            const stars = "⭐".repeat(mate.teacherFavLevel);
+            const crushTag = mate.isCrush ? ` • 💖 Szerelmes (${Math.round(mate.crushSaveChance * 100)}% mentés + WC)` : "";
+            const rivalTag = mate.isArchRival ? " • 😈 Főellenség" : "";
+            row.innerHTML = `<div class="shop-item-info"><strong>🙋 ${mate.name} (${mate.isSnitch ? 'Stréber' : 'Osztálytárs'}${crushTag}${rivalTag})</strong><span>Tanár kedvence: ${stars} • ${mate.clue}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+
+            if (mate.isCrush) {
+                mate.bribed = true;
+                mate.loyal = true;
+                if (mate.crushBoosted) {
+                    btn.disabled = true;
+                    btn.innerText = "💖 75% Mentés aktív!";
+                } else {
+                    btn.disabled = score < 450;
+                    btn.innerText = "💌 Szerelmes levél (450 pt)";
+                    btn.addEventListener('click', () => {
+                        if (score < 450) return;
+                        addScore(-450);
+                        mate.crushBoosted = true;
+                        mate.crushSaveChance = 0.75;
+                        addPopularity(8);
+                        playBuySound();
+                        saveGame(true);
+                        document.getElementById('break-score').innerText = score;
+                        renderBribeList();
+                    });
+                }
+            } else if (mate.bribed) {
+                btn.disabled = true;
+                btn.innerText = "Lefizetve ✓";
+            } else {
+                btn.disabled = score < mate.bribeCost;
+                btn.innerText = `${mate.bribeCost} pt`;
+                btn.addEventListener('click', () => {
+                    if (score < mate.bribeCost) return;
+                    initAudio();
+                    addScore(-mate.bribeCost);
+                    mate.bribed = true;
+                    mate.loyal = true;
+                    stats.bribesPaid++;
+                    checkTrophies();
+                    playBuySound();
+                    saveGame(true);
+                    document.getElementById('break-score').innerText = score;
+                    renderBribeList();
+                });
+            }
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderReputationPanel() {
+        const panel = document.getElementById('rep-panel');
+        panel.innerHTML = '';
+        Object.keys(reputationPaths).forEach(key => {
+            const rp = reputationPaths[key];
+            const isSelected = reputationPath === key;
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.innerHTML = `<div class="shop-item-info"><strong>${rp.label}</strong><span>${rp.desc}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+            btn.disabled = isSelected;
+            btn.innerText = isSelected ? "Aktív ✓" : "Választás (Ingyen)";
+            btn.addEventListener('click', () => {
+                reputationPath = key;
+                saveGame(true);
+                updateHUD();
+                renderReputationPanel();
+            });
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderStyleCustomizer() {
+        const panel = document.getElementById('style-panel');
+        panel.innerHTML = '';
+        const skins = [
+            { id: "desk_mahogany", type: "desk", name: "🪵 Mahagóni luxus pad", cost: 800 },
+            { id: "desk_neon", type: "desk", name: "🌌 Neon Cyberpunk pad", cost: 1500 },
+            { id: "desk_marble", type: "desk", name: "🏛️ Fehér Márvány pad", cost: 2200 },
+            { id: "hoodie_cyber", type: "hoodie", name: "🧥 Cián Gamer pulóver", cost: 900 },
+            { id: "hoodie_pink", type: "hoodie", name: "🌸 Rózsaszín Sárm pulóver", cost: 1300 },
+            { id: "hoodie_gold", type: "hoodie", name: "👑 Arany Bajnok pulóver", cost: 2000 }
+        ];
+
+        skins.forEach(sk => {
+            const owned = unlockedSkins.includes(sk.id);
+            const equipped = equippedDeskSkin === sk.id || equippedHoodie === sk.id;
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.innerHTML = `<div class="shop-item-info"><strong>${sk.name}</strong><span>${owned ? 'Feloldva' : `Ár: ${sk.cost} pt`}</span></div>`;
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.type = 'button';
+
+            if (equipped) {
+                btn.disabled = true;
+                btn.innerText = "Felszerelve";
+            } else if (owned) {
+                btn.innerText = "Kiválasztás";
+                btn.addEventListener('click', () => {
+                    if (sk.type === "desk") equippedDeskSkin = sk.id;
+                    else equippedHoodie = sk.id;
+                    saveGame(true);
+                    drawClassroom();
+                    renderStyleCustomizer();
+                });
+            } else {
+                btn.disabled = score < sk.cost;
+                btn.innerText = `${sk.cost} pt`;
+                btn.addEventListener('click', () => {
+                    if (score < sk.cost) return;
+                    addScore(-sk.cost);
+                    unlockedSkins.push(sk.id);
+                    if (sk.type === "desk") equippedDeskSkin = sk.id;
+                    else equippedHoodie = sk.id;
+                    checkTrophies();
+                    playBuySound();
+                    saveGame(true);
+                    document.getElementById('break-score').innerText = score;
+                    drawClassroom();
+                    renderStyleCustomizer();
+                });
+            }
+            row.appendChild(btn);
+            panel.appendChild(row);
+        });
+    }
+
+    function renderTrophiesAndStats() {
+        const statsBox = document.getElementById('career-stats-box');
+        statsBox.innerHTML = `
+            <strong>📊 Életút Statisztika:</strong><br>
+            • Sikeres dolgozatok: <strong>${stats.testsPassed}</strong> | Átadott puskák: <strong>${stats.cheatsPassed}</strong><br>
+            • Lefizetett stréberek: <strong>${stats.bribesPaid}</strong> | Túlélt kifogások: <strong>${stats.excusesSurvived}</strong><br>
+            • Szerelmes megmentések: <strong>${stats.crushSaves}</strong> | WC-s szerelmes segítség: <strong>${stats.wcCrushHelps}</strong><br>
+            • Alibi elkerülések: <strong>${stats.alibiDodges}</strong> | Max szorzó: <strong>${stats.maxStreak.toFixed(1)}x</strong>
+        `;
+
+        const list = document.getElementById('trophy-list');
+        list.innerHTML = '';
+        trophiesCatalog.forEach(tr => {
+            const unlocked = unlockedTrophies.includes(tr.id);
+            const row = document.createElement('div');
+            row.className = 'shop-item';
+            row.style.opacity = unlocked ? '1' : '0.5';
+            row.innerHTML = `<div class="shop-item-info"><strong>${unlocked ? '🏆' : '🔒'} ${tr.name} (+${tr.bonus} pt)</strong><span>${tr.desc}</span></div>`;
+            list.appendChild(row);
+        });
+    }
+
+    // =========================================================================
+    // 17. JANUÁRI FELVÉTELI & TANÉV VÉGI BIZONYÍTVÁNY
+    // =========================================================================
+    function openHighSchoolAdmission() {
+        const avg = calculateGPA();
+        document.getElementById('admission-avg').innerText = avg.toFixed(2);
+        document.getElementById('admission-desc').innerHTML =
+            `Elérkezett a <strong>8. osztály januárja</strong>! A jegyeid átlaga: <strong style="color:var(--accent-amber);">${avg.toFixed(2)}</strong>. Válaszd ki, melyik középiskolába mész tovább szeptembertől:`;
+
+        const list = document.getElementById('highschool-list');
+        list.innerHTML = '';
+
+        highSchools.forEach(hs => {
+            const canEnter = avg >= hs.minAvg;
+            const btn = document.createElement('button');
+            btn.className = 'excuse-btn';
+            btn.type = 'button';
+            btn.disabled = !canEnter;
+            btn.style.opacity = canEnter ? '1' : '0.45';
+            btn.innerHTML = `🏫 ${hs.name} (Minimum átlag: ${hs.minAvg.toFixed(1)})<br>
+                             <small style="color:#cbd5e1;">${canEnter ? hs.desc : '❌ Nem elég magas az átlagod ehhez az iskolához!'}</small>`;
+            btn.addEventListener('click', () => {
+                admittedHighSchool = hs;
+                saveGame(true);
+                playWinSound();
+                openBreakModal();
+            });
+            list.appendChild(btn);
+        });
+
+        showModal(admissionModal);
+    }
+
+    function openEndOfYearReportCard() {
+        const isGraduation = grade >= 12;
+        document.getElementById('report-title').innerText = isGraduation
+            ? "🎓 Érettségi Bizonyítvány & Diploma!"
+            : `📜 ${grade}. Osztályos Bizonyítvány`;
+        document.getElementById('report-subtitle').innerText = `${currentSchool.name} • Tanév végi eredmények`;
+
+        const calcSubjAvg = (arr) => {
+            if (!arr || arr.length === 0) return 4;
+            const s = arr.reduce((a, b) => a + b, 0);
+            return Math.max(1, Math.min(5, Math.round(s / arr.length)));
+        };
+
+        const keys = ["tori", "matek", "biosz", "info", "kemia", "fizika", "technika", "irodalom", "foldrajz", "angol"];
+        const labels = {
+            tori: "🏛️ Történelem", matek: "📐 Matematika", biosz: "🧬 Biológia", info: "💻 Informatika",
+            kemia: "🧪 Kémia", fizika: "⚡ Fizika", technika: "⚙️ Technika", irodalom: "📚 Irodalom",
+            foldrajz: "🌍 Földrajz", angol: "🇬🇧 Angol nyelv"
+        };
+
+        let sum = 0, rowsHtml = "";
+        keys.forEach(k => {
+            const g = calcSubjAvg(subjectGrades[k]);
+            sum += g;
+            rowsHtml += `<div class="grade-row"><span>${labels[k]}:</span><span>${g}</span></div>`;
+        });
+        const finalAvg = (sum / keys.length).toFixed(2);
+
+        const box = document.getElementById('report-card-box');
+        box.innerHTML = rowsHtml + `
+            <div class="grade-row" style="border-top:2px solid #f59e0b; margin-top:5px; padding-top:5px; color:#e11d48;">
+                <span>📊 Tanulmányi átlag:</span><span>${finalAvg}</span>
+            </div>
+            <div class="grade-row" style="border:none;">
+                <span>⚠️ Igazgatói figyelmeztetések:</span><span>${warnings} / 5 db</span>
+            </div>
+        `;
+
+        const nextBtn = document.getElementById('next-year-btn');
+        nextBtn.innerText = isGraduation ? "🎓 Új Karrier Indítása (+1500 pt bónusz)!" : `Tovább a(z) ${grade + 1}. osztályba 🎒`;
+        showModal(reportModal);
+    }
+
+    document.getElementById('next-year-btn').addEventListener('click', () => {
+        if (grade >= 12) {
+            stats.graduations++;
+            checkTrophies();
+            grade = 8;
+            monthIndex = 0;
+            warnings = 0;
+            currentSchool = { id: "alt", name: "Általános Iskola", strictMult: 1.0 };
+            admittedHighSchool = null;
+            subjectGrades = { tori: [4], matek: [4], biosz: [4], info: [4], kemia: [4], fizika: [4], technika: [4], irodalom: [4], foldrajz: [4], angol: [4] };
+            addScore(1500);
+        } else {
+            grade++;
+            monthIndex = 0;
+            if (grade === 9 && admittedHighSchool) {
+                currentSchool = admittedHighSchool;
+                warnings = 0;
+            }
+            subjectGrades = { tori: [], matek: [], biosz: [], info: [], kemia: [], fizika: [], technika: [], irodalom: [], foldrajz: [], angol: [] };
+        }
+
+        rollDailyModifier();
+        generateClassmates();
+        saveGame(true);
+        updateHUD();
+        drawClassroom();
+        showModal(startModal);
+        document.getElementById('start-modal-title').innerText = `🎒 ${grade}. osztály • Szeptember`;
+        document.getElementById('start-modal-desc').innerText = grade >= 9
+            ? `Üdv a középiskolában (${currentSchool.name})! Nagyobb tantermek, 8 diák, szerelmes lányok a mosdóban és 5x nehezebb puskázás vár!`
+            : "Indul az új tanév!";
+        document.getElementById('start-lesson-btn').innerText = `Évkezdés (${grade}. osztály - Szeptember)`;
+    });
+
+    // =========================================================================
+    // 18. INDULÁSKORI MENTÉS BETÖLTÉS
+    // =========================================================================
+    rollDailyModifier();
+    const hasSave = loadSavedGameFromStorage();
+    if (hasSave) {
+        syncSelectorHighlights();
+        const banner = document.getElementById('saved-game-banner');
+        banner.style.display = 'block';
+        const mName = schoolMonths[monthIndex] || "Szeptember";
+        document.getElementById('saved-game-summary').innerText =
+            `💾 Mentett állás: ${grade}. osztály • ${mName} • ${score} pt (${currentSchool.name})`;
+    }
+
+    generateClassmates();
+    updateHUD();
+    drawClassroom();
+})();
+</script>
+</body>
+</html>
