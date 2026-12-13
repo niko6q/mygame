@@ -1,0 +1,17 @@
+workflows:
+  ios-workflow:
+    name: HTML5 to iOS
+    max_build_duration: 30
+    scripts:
+      - name: Initialize Capacitor and build iOS
+        script: |
+          mkdir www
+          cp index.html www/
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "JatekNeve" "com.neved.jatek" --web-dir www
+          npx cap add ios
+          npx cap sync ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath $CM_BUILD_DIR/App.xcarchive archive CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - $CM_BUILD_DIR/*.xcarchive
