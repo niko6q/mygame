@@ -2,11 +2,13 @@ workflows:
   ios-workflow:
     name: HTML5 to iOS
     max_build_duration: 30
+    environment:
+      node: latest
     scripts:
       - name: Initialize Capacitor and build iOS
         script: |
-          mkdir www
-          cp index.html www/
+          mkdir -p www
+          cp *.html www/index.html
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/ios
           npx cap init "JatekNeve" "com.neved.jatek" --web-dir www
